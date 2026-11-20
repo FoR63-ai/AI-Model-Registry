@@ -1,0 +1,20 @@
+{
+  "id": "icgc-terlidar",
+  "datasetName": "TerLiDAR",
+  "organisation": "ICGC",
+  "dataType": "Point cloud",
+  "description": "Fully open, annotated airborne LiDAR dataset covering urban and forested areas along the Ter River in Catalonia. 692 million colourised 3D points.",
+  "source": "Airborne laser scanning (ALS) system on an aircraft operated by ICGC",
+  "spatialCoverage": "Ter River, Catalonia (Spain), 51.4 km²",
+  "temporalCoverage": "July 2021",
+  "size": "692 million points, 51.4 km²",
+  "annotations": "Point-wise class labels",
+  "accessLink": "https://github.com/marionacaros/terlidar",
+  "moreInformation": "EXAMPLE RECORD for the preview, compiled from the training-data description of ICGC's object classification model record. Not submitted by ICGC — confirm with them or delete before publishing.",
+  "tags": [
+    "LiDAR",
+    "Point cloud",
+    "Aerial"
+  ],
+  "lastUpdated": "2026-11-20T10:57:50.000Z"
+}

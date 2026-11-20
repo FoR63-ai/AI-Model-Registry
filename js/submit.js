@@ -1,140 +1,390 @@
+// Submit / edit form for models and datasets, built from js/schema.js.
+// Produces a prefilled GitHub issue; a maintainer's label publishes it.
 (function () {
   const config = window.REGISTRY_CONFIG || {};
-  const {
-    FIELD_ORDER,
-    validateModel,
-    toModelId,
-    githubIssueUrl,
-    esc
-  } = window.ModelRegistryUtils;
+  const schema = window.REGISTRY_SCHEMA;
+  const U = window.ModelRegistryUtils;
+  const { loadRecords } = window.ModelRegistryData;
+
+  const OTHER = '__other__';
+  const GUIDANCE_URL = config.guidanceUrl || 'metadata-guidance.html';
+
+  // Suggestions for the dataset "Format" field, merged with values in use.
+  const COMMON_FORMATS = [
+    'GeoTIFF', 'Cloud Optimized GeoTIFF', 'JPEG 2000', 'PNG', 'LAS', 'LAZ', 'COPC',
+    'GeoPackage', 'Shapefile', 'GeoJSON', 'NetCDF', 'Zarr', 'PDF', 'CSV'
+  ];
 
   const els = {
     open: document.getElementById('openSubmit'),
     close: document.getElementById('closeSubmit'),
     modal: document.getElementById('submitModal'),
     form: document.getElementById('submitForm'),
+    fields: document.getElementById('submitFields'),
     errors: document.getElementById('submitErrors'),
     openIssue: document.getElementById('openIssue'),
     title: document.getElementById('submitTitle'),
-    idField: document.querySelector('#submitForm [name="id"]')
+    requiredNote: document.getElementById('requiredNote')
   };
 
-  // 'add' (default) or 'update' — set by openForEdit(), read by
-  // updateSubmitLink() to build the right kind of prefilled GitHub issue.
-  let mode = 'add';
+  // What the form is currently editing.
+  let current = { typeKey: 'model', mode: 'add', existingIds: [], datasetIds: [] };
+
+  // ---------------------------------------------------------------------------
+  // Guidance text for the (i) buttons, read from metadata-guidance.html so it
+  // only exists in one place.
+  // ---------------------------------------------------------------------------
+  let guidanceDoc = null;
+
+  function loadGuidance() {
+    if (!guidanceDoc) {
+      guidanceDoc = fetch(GUIDANCE_URL)
+        .then((r) => (r.ok ? r.text() : Promise.reject(new Error(r.status))))
+        .then((html) => new DOMParser().parseFromString(html, 'text/html'))
+        .catch((error) => {
+          console.warn('Could not load guidance page:', error);
+          return null;
+        });
+    }
+    return guidanceDoc;
+  }
+
+  async function guideHtml(f) {
+    if (f.guide) {
+      const doc = await loadGuidance();
+      const section = doc && doc.getElementById(f.guide);
+      if (section) {
+        const clone = section.cloneNode(true);
+        clone.querySelectorAll('h2, hr').forEach((node) => node.remove());
+        return clone.innerHTML +
+          `<div class="guide-link"><a href="${GUIDANCE_URL}#${f.guide}" target="_blank" rel="noopener">Open in the full guidance ↗</a></div>`;
+      }
+    }
+    if (f.help) return `<p>${U.esc(f.help)}</p>`;
+    return '<p>No guidance available for this field.</p>';
+  }
+
+  // ---------------------------------------------------------------------------
+  // Building the form
+  // ---------------------------------------------------------------------------
+  async function optionsFor(f) {
+    if (f.vocab) return schema.VOCAB[f.vocab];
+    const [models, datasets] = await Promise.all([loadRecords('model'), loadRecords('dataset')]);
+    if (f.options === 'organisation') return U.uniqueSorted([...models, ...datasets].map((r) => r.organisation));
+    if (f.options === 'architecture') return U.uniqueSorted(models.map((r) => r.architecture));
+    if (f.options === 'format') return U.uniqueSorted([...COMMON_FORMATS, ...datasets.map((r) => r.format)]);
+    return [];
+  }
+
+  function optionTags(values) {
+    return values.map((v) => `<option value="${U.esc(v)}">${U.esc(v)}</option>`).join('');
+  }
+
+  async function controlHtml(f, id) {
+    const placeholder = f.placeholder ? ` placeholder="${U.esc(f.placeholder)}"` : '';
+
+    switch (f.input) {
+      case 'id':
+        return `
+          <input id="${id}" name="id" autocomplete="off" placeholder="Leave blank to generate automatically" />
+          <div class="field-hint" data-id-hint></div>`;
+      case 'textarea':
+        return `<textarea id="${id}" name="${f.key}"${placeholder}></textarea>`;
+      case 'select':
+        return `
+          <select id="${id}" name="${f.key}">
+            <option value="">Select…</option>
+            ${optionTags(await optionsFor(f))}
+          </select>`;
+      case 'select-other':
+        return `
+          <select id="${id}" data-choice-for="${f.key}">
+            <option value="">Select…</option>
+            ${optionTags(await optionsFor(f))}
+            <option value="${OTHER}">Other…</option>
+          </select>
+          <input class="other-input" name="${f.key}" aria-label="${U.esc(f.label)} (other)"${placeholder} hidden />`;
+      case 'combo':
+        return `
+          <input id="${id}" name="${f.key}" list="${id}-list" autocomplete="off"${placeholder} />
+          <datalist id="${id}-list">${optionTags(await optionsFor(f))}</datalist>`;
+      case 'datasets': {
+        const datasets = await loadRecords('dataset');
+        if (!datasets.length) {
+          return `<div class="field-hint">No datasets are registered yet. Register one under the Datasets tab, then edit this model to link it.</div>`;
+        }
+        return `
+          <div class="dataset-picker" role="group" aria-labelledby="${id}-label">
+            ${datasets.map((d) => `
+              <label>
+                <input type="checkbox" name="${f.key}" value="${U.esc(d.id)}" />
+                <span>${U.esc(d.datasetName || d.id)} <span class="muted">— ${U.esc(d.organisation || '')}</span></span>
+              </label>`).join('')}
+          </div>`;
+      }
+      case 'tags':
+        return `
+          <div class="tag-picker" role="group" aria-labelledby="${id}-label">
+            ${schema.TAGS.map((t) => `<button type="button" class="tag" data-tag="${U.esc(t.tag)}" aria-pressed="false">${U.esc(t.tag)}</button>`).join('')}
+          </div>
+          <div class="field-hint" data-tag-hint></div>`;
+      default:
+        return `<input id="${id}" name="${f.key}" autocomplete="off"${placeholder} />`;
+    }
+  }
+
+  async function fieldHtml(f) {
+    const id = `sf-${f.key}`;
+    const grouped = f.input === 'datasets' || f.input === 'tags';
+    const label = `${U.esc(f.label)}${f.required ? ' *' : ''}`;
+    const hasInfo = Boolean(f.guide || f.help);
+
+    return `
+      <div class="field${f.full ? ' full' : ''}" data-field="${f.key}">
+        <div class="field-head">
+          ${grouped ? `<span id="${id}-label">${label}</span>` : `<label for="${id}">${label}</label>`}
+          ${hasInfo ? `<button type="button" class="info" data-info="${f.key}" aria-expanded="false" aria-controls="${id}-guide" aria-label="What to write in ${U.esc(f.label)}">i</button>` : ''}
+        </div>
+        <div class="guide" id="${id}-guide" hidden></div>
+        ${await controlHtml(f, id)}
+      </div>`;
+  }
+
+  async function buildForm(typeKey) {
+    const fields = schema.TYPES[typeKey].fields.filter((f) => f.input !== 'auto');
+    const parts = await Promise.all(fields.map(fieldHtml));
+    els.fields.innerHTML = parts.join('');
+  }
+
+  // ---------------------------------------------------------------------------
+  // Reading and writing values
+  // ---------------------------------------------------------------------------
+  function fieldsOf(typeKey) {
+    return schema.TYPES[typeKey].fields.filter((f) => f.input !== 'auto');
+  }
+
+  function wrap(key) {
+    return els.fields.querySelector(`[data-field="${key}"]`);
+  }
+
+  function readValue(f) {
+    const w = wrap(f.key);
+    if (!w) return '';
+    switch (f.input) {
+      case 'select-other': {
+        const choice = w.querySelector('select').value;
+        return choice === OTHER ? w.querySelector('.other-input').value : choice;
+      }
+      case 'datasets':
+        return [...w.querySelectorAll('input[type="checkbox"]:checked')].map((c) => c.value);
+      case 'tags':
+        return [...w.querySelectorAll('.tag[aria-pressed="true"]')].map((b) => b.dataset.tag);
+      default: {
+        const control = w.querySelector('input, textarea, select');
+        return control ? control.value : '';
+      }
+    }
+  }
+
+  function setValue(f, value) {
+    const w = wrap(f.key);
+    if (!w) return;
+    switch (f.input) {
+      case 'select-other': {
+        const select = w.querySelector('select');
+        const other = w.querySelector('.other-input');
+        const known = [...select.options].some((o) => o.value === value && value !== OTHER);
+        select.value = !value ? '' : known ? value : OTHER;
+        other.value = known ? '' : (value || '');
+        other.hidden = select.value !== OTHER;
+        break;
+      }
+      case 'datasets':
+        w.querySelectorAll('input[type="checkbox"]').forEach((c) => { c.checked = (value || []).includes(c.value); });
+        break;
+      case 'tags':
+        w.querySelectorAll('.tag').forEach((b) => b.setAttribute('aria-pressed', String((value || []).includes(b.dataset.tag))));
+        break;
+      default: {
+        const control = w.querySelector('input, textarea, select');
+        if (control) control.value = value || '';
+      }
+    }
+  }
 
   function getPayload() {
     const payload = {};
-    const formData = new FormData(els.form);
-
-    FIELD_ORDER.forEach((field) => {
-      const value = String(formData.get(field) || '').trim();
-      if (value) payload[field] = value;
-    });
-
-    if (!payload.id && payload.modelName && payload.organisation) {
-      payload.id = toModelId(payload.modelName, payload.organisation);
-
-      const idInput = els.form.querySelector('[name="id"]');
-      if (idInput && !idInput.value.trim()) {
-        idInput.value = payload.id;
-      }
+    for (const f of fieldsOf(current.typeKey)) {
+      const value = readValue(f);
+      if (Array.isArray(value) ? value.length : String(value).trim()) payload[f.key] = value;
     }
-
     return payload;
   }
 
-  function renderErrors(errors) {
-    if (!errors.length) {
-      els.errors.classList.remove('open');
-      els.errors.innerHTML = '';
-      return;
-    }
+  // Keep a generated ID in step with the name and organisation until the
+  // submitter types their own.
+  function syncAutoId() {
+    if (current.mode === 'update') return;
+    const input = els.fields.querySelector('[name="id"]');
+    if (!input || input.dataset.manual === 'true') return;
+    const type = schema.TYPES[current.typeKey];
+    const name = readValue(schema.field(current.typeKey, type.nameField));
+    const org = readValue(schema.field(current.typeKey, 'organisation'));
+    input.value = name && org ? schema.makeId(name, org) : '';
+  }
 
-    els.errors.classList.add('open');
-    els.errors.innerHTML = `
-      <strong>Please fix the following:</strong>
-      <ul>${errors.map((e) => `<li>${esc(e)}</li>`).join('')}</ul>
-    `;
+  // ---------------------------------------------------------------------------
+  // Validation, tag suggestions and the submit link
+  // ---------------------------------------------------------------------------
+  function renderErrors(errors) {
+    els.errors.classList.toggle('open', errors.length > 0);
+    els.errors.innerHTML = errors.length
+      ? `<strong>Please fix the following:</strong><ul>${errors.map((e) => `<li>${U.esc(e)}</li>`).join('')}</ul>`
+      : '';
+  }
+
+  function updateTagSuggestions(payload) {
+    const w = wrap('tags');
+    if (!w) return;
+    const suggested = schema.suggestTags(current.typeKey, payload);
+    const pending = [];
+    w.querySelectorAll('.tag').forEach((b) => {
+      const isSuggested = suggested.includes(b.dataset.tag);
+      b.classList.toggle('suggested', isSuggested);
+      if (isSuggested && b.getAttribute('aria-pressed') !== 'true') pending.push(b.dataset.tag);
+    });
+    const hint = w.querySelector('[data-tag-hint]');
+    hint.textContent = pending.length
+      ? `Suggested from what you wrote: ${pending.join(', ')} — click a tag to add it.`
+      : '';
   }
 
   function updateSubmitLink() {
-    const validation = validateModel(getPayload(), window.MODELS || []);
-    renderErrors(validation.errors);
+    syncAutoId();
+    const payload = getPayload();
+    updateTagSuggestions(payload);
 
-    if (validation.valid) {
-      els.openIssue.href = githubIssueUrl(validation.data, config, mode);
+    const result = schema.validateRecord(current.typeKey, payload, {
+      existingIds: current.existingIds,
+      isUpdate: current.mode === 'update',
+      datasetIds: current.datasetIds
+    });
+    renderErrors(result.errors);
+
+    if (result.valid) {
+      els.openIssue.href = U.githubIssueUrl(current.typeKey, result.data, config, current.mode);
+      els.openIssue.removeAttribute('aria-disabled');
       els.openIssue.style.pointerEvents = 'auto';
       els.openIssue.style.opacity = '1';
     } else {
       els.openIssue.href = '#';
+      els.openIssue.setAttribute('aria-disabled', 'true');
       els.openIssue.style.pointerEvents = 'none';
       els.openIssue.style.opacity = '0.6';
     }
 
-    return validation;
+    return result;
   }
 
-  function fillForm(model) {
-    FIELD_ORDER.forEach((field) => {
-      const input = els.form.querySelector(`[name="${field}"]`);
-      if (input) input.value = model[field] || '';
-    });
-  }
+  // ---------------------------------------------------------------------------
+  // Opening and closing
+  // ---------------------------------------------------------------------------
+  async function open(typeKey, record) {
+    const type = schema.TYPES[typeKey] ? schema.TYPES[typeKey] : schema.TYPES.model;
+    const isEdit = Boolean(record);
+    const noun = type.label.toLowerCase();
 
-  function setMode(nextMode) {
-    mode = nextMode;
-    const isEdit = mode === 'update';
+    const [own, datasets] = await Promise.all([loadRecords(type.key), loadRecords('dataset')]);
+    current = {
+      typeKey: type.key,
+      mode: isEdit ? 'update' : 'add',
+      existingIds: own.map((r) => r.id),
+      datasetIds: datasets.map((r) => r.id)
+    };
 
-    if (els.title) {
-      els.title.textContent = isEdit ? 'Edit model JSON' : 'Create a new model JSON';
-    }
-    if (els.openIssue) {
-      els.openIssue.textContent = isEdit ? 'Save changes' : 'Submit model';
-    }
-    if (els.idField) {
-      els.idField.readOnly = isEdit;
-    }
-  }
+    els.title.textContent = isEdit ? `Edit ${noun} JSON` : `Create a new ${noun} JSON`;
+    els.openIssue.textContent = isEdit ? 'Save changes' : `Submit ${noun}`;
+    const required = type.fields.filter((f) => f.required).map((f) => `<strong>${U.esc(f.label)}</strong>`);
+    els.requiredNote.innerHTML = `Required fields: ${required.slice(0, -1).join(', ')}${required.length > 1 ? ' and ' : ''}${required.slice(-1)}.`;
 
-  function openModal(prefillModel) {
-    els.form.reset();
+    await buildForm(type.key);
 
-    if (prefillModel) {
-      setMode('update');
-      fillForm(prefillModel);
+    const idInput = els.fields.querySelector('[name="id"]');
+    const idHint = els.fields.querySelector('[data-id-hint]');
+    if (isEdit) {
+      for (const f of fieldsOf(type.key)) setValue(f, record[f.key]);
+      idInput.readOnly = true;
+      idHint.textContent = 'The ID identifies the record and can’t be changed when editing.';
     } else {
-      setMode('add');
+      idHint.textContent = 'Generated from the organisation and name — you can type your own instead.';
     }
 
-    els.modal.showModal();
+    if (!els.modal.open) els.modal.showModal();
+    els.modal.querySelector('.modal-card').scrollTop = 0;
     updateSubmitLink();
   }
 
   function closeModal() {
     els.modal.close();
-
-    // Drop ?edit=... from the URL so a refresh or re-opening "Submit model"
-    // doesn't re-trigger edit mode.
-    if (new URLSearchParams(location.search).has('edit')) {
-      const url = new URL(location.href);
-      url.searchParams.delete('edit');
-      history.replaceState(null, '', url);
-    }
   }
 
-  els.open?.addEventListener('click', () => openModal());
+  // Drop ?edit=…&type=… from the URL however the dialog closed (button,
+  // Escape, backdrop) so a refresh doesn't reopen it.
+  els.modal?.addEventListener('close', () => {
+    const url = new URL(location.href);
+    if (url.searchParams.has('edit') || url.searchParams.has('type')) {
+      url.searchParams.delete('edit');
+      url.searchParams.delete('type');
+      history.replaceState(null, '', url);
+    }
+  });
+
+  els.open?.addEventListener('click', () => open(els.open.dataset.type || 'model'));
   els.close?.addEventListener('click', closeModal);
 
   els.modal?.addEventListener('click', (e) => {
     if (e.target === els.modal) closeModal();
   });
 
-  els.form?.addEventListener('input', updateSubmitLink);
+  els.form?.addEventListener('input', (e) => {
+    if (e.target.name === 'id') e.target.dataset.manual = e.target.value ? 'true' : 'false';
+    updateSubmitLink();
+  });
+
+  els.form?.addEventListener('change', (e) => {
+    const choice = e.target.closest('select[data-choice-for]');
+    if (choice) {
+      const other = choice.parentElement.querySelector('.other-input');
+      other.hidden = choice.value !== OTHER;
+      if (!other.hidden) other.focus();
+    }
+    updateSubmitLink();
+  });
+
+  els.form?.addEventListener('click', async (e) => {
+    const tag = e.target.closest('.tag-picker .tag');
+    if (tag) {
+      tag.setAttribute('aria-pressed', String(tag.getAttribute('aria-pressed') !== 'true'));
+      updateSubmitLink();
+      return;
+    }
+
+    const info = e.target.closest('button.info');
+    if (info) {
+      const guide = document.getElementById(info.getAttribute('aria-controls'));
+      const expand = info.getAttribute('aria-expanded') !== 'true';
+      info.setAttribute('aria-expanded', String(expand));
+      if (expand && !guide.dataset.loaded) {
+        guide.innerHTML = await guideHtml(schema.field(current.typeKey, info.dataset.info));
+        guide.dataset.loaded = 'true';
+      }
+      guide.hidden = !expand;
+    }
+  });
 
   els.openIssue?.addEventListener('click', (e) => {
-    const validation = updateSubmitLink();
-    if (!validation.valid) {
+    const result = updateSubmitLink();
+    if (!result.valid) {
       e.preventDefault();
       return;
     }
@@ -144,7 +394,9 @@
     closeModal();
   });
 
-  // Public API: app.js calls this once model data has loaded, when the
-  // page was opened as index.html?edit=<id>.
-  window.ModelRegistrySubmit = { openForEdit: openModal };
+  // Public API: app.js opens the edit form for index.html?edit=<id>&type=…
+  window.ModelRegistrySubmit = {
+    open,
+    openForEdit: (record) => open('model', record)
+  };
 })();

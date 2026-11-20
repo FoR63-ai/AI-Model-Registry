@@ -8,9 +8,19 @@
   "outputSpecification": "Logits or argmax on a 15 classes nomenclature.",
   "architecture": "Swin (Tiny,Small,Base,Large) + UPerNet",
   "trainingDataOrigin": "IGNF orthophotos (2017-2022)",
+  "trainingDatasets": [
+    "ign-f-flair-hub"
+  ],
   "primaryPerformanceMetric": "77.5 O.A. ; 64.1 mIoU",
-  "license": "Etalab 2.0",
+  "license": "Etalab-2.0",
   "accessLink": "https://huggingface.co/collections/IGNF/flair-hub-models-land-cover-lc",
   "moreInformation": "Project page : https://ignf.github.io/FLAIR/ \nPublication : https://www.sciencedirect.com/science/article/pii/S0924271626001899\nAssociated code : https://github.com/IGNF/FLAIR-HUB/\nContact : flair@ign.fr",
+  "tags": [
+    "RGB",
+    "NIR",
+    "Orthophoto",
+    "Aerial",
+    "Land cover"
+  ],
   "lastUpdated": "2026-11-24T07:05:57.004Z"
 }

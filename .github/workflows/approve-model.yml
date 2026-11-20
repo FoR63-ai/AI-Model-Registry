@@ -1,5 +1,13 @@
 name: Approve Model Submission
 
+# Publishes model and dataset submissions. A maintainer applies a label to
+# the submission issue:
+#   approved         — add a new record
+#   update-approved  — replace an existing record
+#   delete-approved  — remove a record
+# The issue's "Record type: model|dataset" line (written by the submit form)
+# says which folder to use; older model issues without it default to model.
+
 on:
   issues:
     types: [labeled]
@@ -9,7 +17,7 @@ permissions:
   issues: write
 
 jobs:
-  process-model:
+  process-record:
     if: |
       github.event.label.name == 'approved' ||
       github.event.label.name == 'update-approved' ||
@@ -25,32 +33,49 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Parse issue and write or delete model file
+      - name: Parse issue and write or delete the record file
         uses: actions/github-script@v7
         with:
           script: |
             const fs = require('fs');
             const path = require('path');
 
+            const TYPES = {
+              model: { dir: 'data/models', nameField: 'modelName' },
+              dataset: { dir: 'data/datasets', nameField: 'datasetName' }
+            };
+            const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/i;
+
             const label = context.payload.label.name;
             const action = label === 'update-approved' ? 'update'
               : label === 'delete-approved' ? 'delete'
               : 'add';
-            core.info(`Mode: ${action}`);
 
             const body = context.payload.issue.body || '';
-            const modelsDir = 'data/models';
+            const typeMatch = body.match(/^\s*Record type:\s*(model|dataset)\b/im);
+            let typeKey = typeMatch ? typeMatch[1].toLowerCase() : null;
+
+            function done(record, id, name) {
+              core.exportVariable('RECORD_TYPE', typeKey);
+              core.exportVariable('RECORD_ID', id);
+              core.exportVariable('RECORD_NAME', name || id);
+              core.exportVariable('ISSUE_NUMBER', String(context.payload.issue.number));
+              core.exportVariable('ACTION', action);
+            }
 
             if (action === 'delete') {
-              const idMatch = body.match(/Model ID:\s*`?([a-z0-9-]+)`?/i);
+              // "Model ID: …" / "Dataset ID: …" (older issues: "Model ID: …").
+              const idMatch = body.match(/^\s*(?:Model |Dataset )?ID:\s*`?([a-z0-9-]+)`?/im);
+              typeKey = typeKey || 'model';
+              core.info(`Mode: delete ${typeKey}`);
 
-              if (!idMatch) {
-                core.setFailed('Could not find a "Model ID: <id>" line in the issue body.');
+              if (!idMatch || !ID_PATTERN.test(idMatch[1])) {
+                core.setFailed('Could not find a valid "Model ID: <id>" or "Dataset ID: <id>" line in the issue body.');
                 return;
               }
 
-              const modelId = idMatch[1].trim();
-              const filePath = path.join(modelsDir, `${modelId}.json`);
+              const id = idMatch[1];
+              const filePath = path.join(TYPES[typeKey].dir, `${id}.json`);
 
               if (!fs.existsSync(filePath)) {
                 core.setFailed(`Cannot delete: file ${filePath} does not exist.`);
@@ -58,55 +83,57 @@ jobs:
               }
 
               // Read the name before deleting, for the closing comment.
-              let modelName = modelId;
+              let name = id;
               try {
-                modelName = JSON.parse(fs.readFileSync(filePath, 'utf8')).modelName || modelId;
+                name = JSON.parse(fs.readFileSync(filePath, 'utf8'))[TYPES[typeKey].nameField] || id;
               } catch (e) {
                 core.warning(`Could not read ${filePath} before deleting: ${e.message}`);
               }
 
               fs.rmSync(filePath);
               core.info(`Deleted ${filePath}`);
-
-              core.exportVariable('MODEL_NAME', modelName);
-              core.exportVariable('MODEL_ID', modelId);
-              core.exportVariable('ISSUE_NUMBER', String(context.payload.issue.number));
-              core.exportVariable('ACTION', action);
+              done(null, id, name);
               return;
             }
 
             const match = body.match(/```(?:json)?\s*\n([\s\S]*?)\n\s*```/);
-
             if (!match) {
               core.setFailed('Could not find a JSON code block in the issue body.');
               return;
             }
 
-            let model;
+            let record;
             try {
-              model = JSON.parse(match[1].trim());
+              record = JSON.parse(match[1].trim());
             } catch (e) {
               core.setFailed(`Invalid JSON in issue body: ${e.message}`);
               return;
             }
 
-            if (!model.id || !model.modelName) {
-              core.setFailed('JSON must contain at least "id" and "modelName" fields.');
+            typeKey = typeKey || (record.datasetName ? 'dataset' : 'model');
+            const type = TYPES[typeKey];
+            core.info(`Mode: ${action} ${typeKey}`);
+
+            if (!record.id || !record[type.nameField]) {
+              core.setFailed(`JSON must contain at least "id" and "${type.nameField}" fields.`);
               return;
             }
 
-            core.info(`Parsed model: ${model.modelName} (${model.id})`);
+            // Checked before the id is used in a file path.
+            if (!ID_PATTERN.test(record.id)) {
+              core.setFailed(`Invalid id "${record.id}": only letters, numbers and hyphens are allowed.`);
+              return;
+            }
 
-            const filePath = path.join(modelsDir, `${model.id}.json`);
+            const filePath = path.join(type.dir, `${record.id}.json`);
             const fileExists = fs.existsSync(filePath);
-            const isUpdate = action === 'update';
 
-            if (isUpdate && !fileExists) {
+            if (action === 'update' && !fileExists) {
               core.setFailed(`Cannot update: file ${filePath} does not exist.`);
               return;
             }
 
-            if (!isUpdate && fileExists) {
+            if (action === 'add' && fileExists) {
               core.setFailed(`Cannot add: file ${filePath} already exists. Use "update-approved" label instead.`);
               return;
             }
@@ -114,68 +141,67 @@ jobs:
             // Set automatically, never trusted from the submitted JSON — this
             // is what keeps "last updated" accurate without relying on
             // submitters to fill it in themselves.
-            model.lastUpdated = new Date().toISOString();
+            record.lastUpdated = new Date().toISOString();
 
-            fs.mkdirSync(modelsDir, { recursive: true });
-            fs.writeFileSync(filePath, JSON.stringify(model, null, 2) + '\n', 'utf8');
-
+            fs.mkdirSync(type.dir, { recursive: true });
+            fs.writeFileSync(filePath, JSON.stringify(record, null, 2) + '\n', 'utf8');
             core.info(`Wrote ${filePath}`);
 
-            core.exportVariable('MODEL_NAME', model.modelName);
-            core.exportVariable('MODEL_ID', model.id);
-            core.exportVariable('ISSUE_NUMBER', String(context.payload.issue.number));
-            core.exportVariable('ACTION', action);
+            done(record, record.id, record[type.nameField]);
 
-      - name: Validate models
-        if: env.ACTION != 'delete'
+      # Checks every record against js/schema.js (and normalizes drop-down
+      # values); fails the run if the submission doesn't fit.
+      - name: Validate records
         run: npm run validate
 
-      - name: Rebuild aggregate index
+      - name: Rebuild aggregate indexes
         run: npm run build-index
 
       - name: Commit and push changes
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/models/ data/models.json
+          git add -A data/
           if git diff --cached --quiet; then
             echo "No changes to commit"
             exit 0
           fi
           case "$ACTION" in
-            update) MSG="Update model: ${MODEL_NAME} (closes #${ISSUE_NUMBER})" ;;
-            delete) MSG="Delete model: ${MODEL_NAME} (closes #${ISSUE_NUMBER})" ;;
-            *) MSG="Add model: ${MODEL_NAME} (closes #${ISSUE_NUMBER})" ;;
+            update) VERB="Update" ;;
+            delete) VERB="Delete" ;;
+            *) VERB="Add" ;;
           esac
-          git commit -m "$MSG"
+          git commit -m "${VERB} ${RECORD_TYPE}: ${RECORD_NAME} (closes #${ISSUE_NUMBER})"
           git push
 
       - name: Comment and close issue
         uses: actions/github-script@v7
         env:
           ACTION: ${{ env.ACTION }}
-          MODEL_NAME: ${{ env.MODEL_NAME }}
+          RECORD_TYPE: ${{ env.RECORD_TYPE }}
+          RECORD_NAME: ${{ env.RECORD_NAME }}
         with:
           script: |
-            const issueNumber = context.payload.issue.number;
             const action = process.env.ACTION;
-            const modelName = process.env.MODEL_NAME;
+            const type = process.env.RECORD_TYPE;
+            const name = process.env.RECORD_NAME;
 
             const verb = action === 'update' ? 'updated in'
               : action === 'delete' ? 'removed from'
               : 'added to';
             const emoji = action === 'update' ? '✏️' : action === 'delete' ? '🗑️' : '✅';
+            const Type = type.charAt(0).toUpperCase() + type.slice(1);
 
             await github.rest.issues.createComment({
               owner: context.repo.owner,
               repo: context.repo.repo,
-              issue_number: issueNumber,
-              body: `${emoji} **Model ${action}d!**\n\nThe model **${modelName}** has been ${verb} the registry.`
+              issue_number: context.payload.issue.number,
+              body: `${emoji} **${Type} ${action}d!**\n\nThe ${type} **${name}** has been ${verb} the registry.`
             });
 
             await github.rest.issues.update({
               owner: context.repo.owner,
               repo: context.repo.repo,
-              issue_number: issueNumber,
+              issue_number: context.payload.issue.number,
               state: 'closed'
             });

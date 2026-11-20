@@ -1,0 +1,66 @@
+[
+  {
+    "id": "ign-f-flair-hub",
+    "datasetName": "FLAIR-HUB",
+    "organisation": "IGN-F",
+    "dataType": "Raster imagery",
+    "description": "Multi-modal land-cover dataset used to train IGN-F's FLAIR-HUB land-cover models and to pre-train MAESTRO. 241,100 tiles of 102.4 × 102.4 m. Modalities: aerial imagery RGB + NIR, DEM/DSM, SPOT 6–7 imagery, Sentinel-1 time series (ascending and descending orbit) and Sentinel-2 time series.",
+    "source": "IGN-F aerial orthophotos (RGB + NIR); SPOT 6–7; Sentinel-1; Sentinel-2",
+    "spatialCoverage": "France, 2,528 km²",
+    "temporalCoverage": "2017–2022 (orthophotos)",
+    "resolution": "0.2 m (aerial imagery and DEM/DSM)",
+    "size": "241,100 tiles of 102.4 × 102.4 m (512 × 512 px at 0.2 m)",
+    "annotations": "Land-cover labels in a 15-class nomenclature",
+    "moreInformation": "EXAMPLE RECORD for the preview, compiled from the training-data descriptions of the FLAIR-HUB land-cover and MAESTRO model records. Not submitted by IGN-F — confirm with them or delete before publishing.\nProject page: https://ignf.github.io/FLAIR/\nCode: https://github.com/IGNF/FLAIR-HUB/",
+    "tags": [
+      "RGB",
+      "NIR",
+      "DSM",
+      "DEM",
+      "Orthophoto",
+      "Aerial",
+      "Satellite",
+      "Sentinel-2",
+      "Land cover"
+    ],
+    "lastUpdated": "2026-11-20T10:57:50.000Z"
+  },
+  {
+    "id": "icgc-terlidar",
+    "datasetName": "TerLiDAR",
+    "organisation": "ICGC",
+    "dataType": "Point cloud",
+    "description": "Fully open, annotated airborne LiDAR dataset covering urban and forested areas along the Ter River in Catalonia. 692 million colourised 3D points.",
+    "source": "Airborne laser scanning (ALS) system on an aircraft operated by ICGC",
+    "spatialCoverage": "Ter River, Catalonia (Spain), 51.4 km²",
+    "temporalCoverage": "July 2021",
+    "size": "692 million points, 51.4 km²",
+    "annotations": "Point-wise class labels",
+    "accessLink": "https://github.com/marionacaros/terlidar",
+    "moreInformation": "EXAMPLE RECORD for the preview, compiled from the training-data description of ICGC's object classification model record. Not submitted by ICGC — confirm with them or delete before publishing.",
+    "tags": [
+      "LiDAR",
+      "Point cloud",
+      "Aerial"
+    ],
+    "lastUpdated": "2026-11-20T10:57:50.000Z"
+  },
+  {
+    "id": "icgc-territorial-lidar",
+    "datasetName": "Territorial LiDAR",
+    "organisation": "ICGC",
+    "dataType": "Point cloud",
+    "description": "ICGC's publicly available airborne LiDAR point clouds of Catalonia, used as input data for ICGC's vehicle classification model.",
+    "source": "Airborne laser scanning (ALS)",
+    "spatialCoverage": "Catalonia (Spain)",
+    "format": "LAS",
+    "accessLink": "https://www.icgc.cat/en/Geoinformation-and-Maps/Data-and-products/Elevations/Territorial-elevations/Territorial-LiDAR",
+    "moreInformation": "EXAMPLE RECORD for the preview, compiled from the training-data description of ICGC's vehicle classification model record. Not submitted by ICGC — confirm with them or delete before publishing.",
+    "tags": [
+      "LiDAR",
+      "Point cloud",
+      "Aerial"
+    ],
+    "lastUpdated": "2026-11-20T10:57:50.000Z"
+  }
+]

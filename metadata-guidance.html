@@ -97,6 +97,8 @@
     position: sticky;
     top: 24px;
     align-self: start;
+    max-height: calc(100vh - 48px);
+    overflow-y: auto;
     border-left: 1px solid var(--border);
     padding-left: 18px;
   }
@@ -120,6 +122,14 @@
   .toc a:hover {
     color: var(--ink);
     text-decoration: none;
+  }
+
+  .toc .toc-group {
+    margin: 14px 0 4px 0;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted-2);
   }
 
   .toc a.active {
@@ -185,7 +195,7 @@
   @media (max-width: 900px) {
     .page { padding: 32px 20px 56px; }
     .layout { grid-template-columns: 1fr; gap: 24px; }
-    .toc { position: relative; top: 0; border-left: none; padding-left: 0; border-top: 1px solid var(--border); padding-top: 18px; }
+    .toc { position: relative; top: 0; border-left: none; padding-left: 0; border-top: 1px solid var(--border); padding-top: 18px; max-height: none; overflow: visible; }
     h1 { font-size: 30px; }
   }
 
@@ -220,7 +230,7 @@
     <h1>Metadata guidance</h1>
     <p class="muted">
       This page describes how each metadata element should be completed so that another developer can understand,
-      evaluate and reuse a model without ambiguity.
+      evaluate and reuse a model or dataset without ambiguity.
     </p>
 
     <div class="layout">
@@ -228,6 +238,7 @@
       <nav class="toc" aria-label="Table of contents">
         <h2>Contents</h2>
         <a href="#intro" data-toc="intro">Purpose</a>
+        <div class="toc-group">Models</div>
         <a href="#field-1" data-toc="field-1">1. Model name</a>
         <a href="#field-2" data-toc="field-2">2. Organisation</a>
         <a href="#field-3" data-toc="field-3">3. Model Status</a>
@@ -241,6 +252,24 @@
         <a href="#field-11" data-toc="field-11">11. Access link</a>
         <a href="#field-12" data-toc="field-12">12. More Information</a>
         <a href="#checklist" data-toc="checklist">Quality checklist</a>
+        <div class="toc-group">Datasets</div>
+        <a href="#datasets" data-toc="datasets">About dataset records</a>
+        <a href="#dataset-1" data-toc="dataset-1">1. Dataset name</a>
+        <a href="#dataset-2" data-toc="dataset-2">2. Organisation</a>
+        <a href="#dataset-3" data-toc="dataset-3">3. Data type</a>
+        <a href="#dataset-4" data-toc="dataset-4">4. Description</a>
+        <a href="#dataset-5" data-toc="dataset-5">5. Source / sensor</a>
+        <a href="#dataset-6" data-toc="dataset-6">6. Spatial coverage</a>
+        <a href="#dataset-7" data-toc="dataset-7">7. Time period</a>
+        <a href="#dataset-8" data-toc="dataset-8">8. Resolution</a>
+        <a href="#dataset-9" data-toc="dataset-9">9. Coordinate reference system</a>
+        <a href="#dataset-10" data-toc="dataset-10">10. Format</a>
+        <a href="#dataset-11" data-toc="dataset-11">11. Size</a>
+        <a href="#dataset-12" data-toc="dataset-12">12. Annotations</a>
+        <a href="#dataset-13" data-toc="dataset-13">13. License</a>
+        <a href="#dataset-14" data-toc="dataset-14">14. Access link</a>
+        <a href="#dataset-15" data-toc="dataset-15">15. More information</a>
+        <a href="#dataset-checklist" data-toc="dataset-checklist">Dataset quality checklist</a>
 
         <div class="tools">
           <button class="btn" id="btnTop" type="button">Back to top</button>
@@ -302,6 +331,7 @@
             <li>The organisation responsible for ownership, governance or maintenance</li>
           </ul>
           <p>This field clarifies responsibility and governance context.</p>
+          <p>Pick the organisation from the list. If it isn’t there yet, choose <em>Other…</em> and type its official name.</p>
           <div class="example">Example: Lantmäteriet</div>
         </section>
 
@@ -310,7 +340,7 @@
           <p><strong>Purpose:</strong><br>Indicate the lifecycle stage and operational readiness of the model.</p>
           <p>
             The status reflects governance maturity and expected stability.
-            Use a controlled vocabulary and apply it consistently.
+            Choose one of the following values from the list:
           </p>
           <ul>
             <li>Concept</li>
@@ -336,8 +366,13 @@
             <li>Change detection</li>
             <li>Super-resolution</li>
             <li>Document understanding</li>
+            <li>Point cloud classification</li>
+            <li>Point cloud segmentation</li>
           </ul>
-          <p>The description should clarify the problem domain and the output semantics.</p>
+          <p>
+            Pick the task from the list. If none fits, choose <em>Other…</em> and describe the task in a few words,
+            using recognised AI terminology. The description should clarify the problem domain and the output semantics.
+          </p>
         </section>
 
         <section id="field-5">
@@ -411,8 +446,9 @@
           <h2>10. License</h2>
           <p><strong>Purpose:</strong><br>Specify the legal conditions governing reuse.</p>
           <p>
-            Provide the official license name.
-            If reuse is restricted, this must be stated clearly.
+            Pick the license from the list. If it isn’t listed, choose <em>Other…</em> and give its
+            <a href="https://spdx.org/licenses/" target="_blank" rel="noopener">SPDX identifier</a> (e.g. EUPL-1.2).
+            If reuse is restricted, choose <em>Not available for external use</em>.
           </p>
         </section>
 
@@ -449,6 +485,182 @@
           <p>
             If these conditions are met, the record fulfils the objective of the Developer Reuse Metadata Profile.
           </p>
+        </section>
+
+
+        <section id="datasets">
+          <hr>
+          <h2>About dataset records</h2>
+          <p>
+            Dataset records describe data used to train, validate or test models: imagery, point clouds,
+            elevation models, vector data or documents. They follow the same principle as model records — a
+            technically competent reader should be able to judge whether the dataset fits their purpose and how
+            to obtain it.
+          </p>
+          <p>
+            A model links to the datasets it was trained on through its <strong>Training datasets</strong> field.
+            Each dataset’s page then lists the models trained on it, so register a dataset before linking it.
+          </p>
+        </section>
+
+        <section id="dataset-1">
+          <h2>1. Dataset name</h2>
+          <p><strong>Purpose:</strong><br>Provide a clear and descriptive identifier for the dataset.</p>
+          <p><strong>What to include:</strong></p>
+          <ul>
+            <li>The official name, if the dataset is published under one</li>
+            <li>Otherwise a concise name stating content and area</li>
+            <li>A version or year, if several releases exist</li>
+          </ul>
+          <div class="example">Example: FLAIR-HUB</div>
+        </section>
+
+        <section id="dataset-2">
+          <h2>2. Organisation</h2>
+          <p><strong>Purpose:</strong><br>Identify the organisation responsible for the dataset.</p>
+          <p>
+            Give the organisation that owns, maintains or published the dataset. Pick it from the list; if it
+            isn’t there yet, choose <em>Other…</em> and type its official name.
+          </p>
+          <div class="example">Example: IGN-F</div>
+        </section>
+
+        <section id="dataset-3">
+          <h2>3. Data type</h2>
+          <p><strong>Purpose:</strong><br>State the main kind of data, so datasets can be filtered by it.</p>
+          <ul>
+            <li><strong>Raster imagery</strong> — aerial or satellite images, orthophotos</li>
+            <li><strong>Point cloud</strong> — LiDAR or photogrammetric point clouds</li>
+            <li><strong>Elevation model</strong> — DEM, DSM or nDSM rasters</li>
+            <li><strong>Vector</strong> — features such as building footprints or road networks</li>
+            <li><strong>Text/documents</strong> — reports, scanned documents, text descriptions</li>
+            <li><strong>Other</strong> — anything else; explain in the description</li>
+          </ul>
+          <p>For a multi-modal dataset, choose the main type and list the other modalities in the description.</p>
+        </section>
+
+        <section id="dataset-4">
+          <h2>4. Description</h2>
+          <p><strong>Purpose:</strong><br>Explain what the dataset contains and what it is for.</p>
+          <p><strong>What to include:</strong></p>
+          <ul>
+            <li>The content and purpose of the dataset</li>
+            <li>All modalities or layers it contains</li>
+            <li>Whether it is labelled (details go under Annotations)</li>
+            <li>Known limitations or biases</li>
+          </ul>
+          <div class="example">Example: Aerial orthophotos with pixel-wise land-cover labels in 15 classes, prepared for training segmentation models.</div>
+        </section>
+
+        <section id="dataset-5">
+          <h2>5. Source / sensor</h2>
+          <p><strong>Purpose:</strong><br>Describe how the data was acquired.</p>
+          <p>
+            Give the sensor and platform (e.g. airborne camera, airborne laser scanning, a satellite mission),
+            and key acquisition properties such as spectral bands or point density.
+          </p>
+          <div class="example">Example: Airborne RGB + NIR camera; ALS LiDAR (1 pt/m²)</div>
+        </section>
+
+        <section id="dataset-6">
+          <h2>6. Spatial coverage</h2>
+          <p><strong>Purpose:</strong><br>State where the data covers.</p>
+          <p>
+            Give the country or region and, if known, the area in km². A bounding box in WGS84
+            (min/max longitude and latitude) can be added for precision.
+          </p>
+          <div class="example">Example: Metropolitan France, 50 départements</div>
+        </section>
+
+        <section id="dataset-7">
+          <h2>7. Time period</h2>
+          <p><strong>Purpose:</strong><br>State when the data was acquired.</p>
+          <p>Give the acquisition year or range of years, and note if the dataset is a time series.</p>
+          <div class="example">Example: 2017–2022</div>
+        </section>
+
+        <section id="dataset-8">
+          <h2>8. Resolution</h2>
+          <p><strong>Purpose:</strong><br>State the level of detail of the data.</p>
+          <ul>
+            <li>Raster data: ground sampling distance (e.g. 20 cm)</li>
+            <li>Point clouds: point density (e.g. 10 pts/m²)</li>
+            <li>Vector data: capture scale or positional accuracy</li>
+          </ul>
+          <div class="example">Example: 20 cm ground sampling distance</div>
+        </section>
+
+        <section id="dataset-9">
+          <h2>9. Coordinate reference system</h2>
+          <p><strong>Purpose:</strong><br>Tell users which spatial reference the data uses.</p>
+          <p>Give the EPSG code(s). If the data is not georeferenced, write “N/A”.</p>
+          <div class="example">Example: EPSG:2154</div>
+        </section>
+
+        <section id="dataset-10">
+          <h2>10. Format</h2>
+          <p><strong>Purpose:</strong><br>Describe the file format(s), so users can prepare their tools.</p>
+          <p>Give the format(s) and, for tiled data, the tile size.</p>
+          <div class="example">Example: GeoTIFF, 512 × 512 px tiles</div>
+        </section>
+
+        <section id="dataset-11">
+          <h2>11. Size</h2>
+          <p><strong>Purpose:</strong><br>Give a sense of the dataset’s scale.</p>
+          <p>Give the number of samples, tiles or points, the area covered and/or the storage volume.</p>
+          <div class="example">Example: 77,000 patches of 512 × 512 px (≈ 800 km²)</div>
+        </section>
+
+        <section id="dataset-12">
+          <h2>12. Annotations</h2>
+          <p><strong>Purpose:</strong><br>Describe the labels, if the dataset has any.</p>
+          <p><strong>What to include:</strong></p>
+          <ul>
+            <li>Label type: segmentation masks, bounding boxes, point labels, classes per image</li>
+            <li>The classes, or the name of the nomenclature used</li>
+            <li>How the labels were produced (manual, derived from an existing database, …) and checked</li>
+          </ul>
+          <p>If the dataset is not labelled, write “None”.</p>
+        </section>
+
+        <section id="dataset-13">
+          <h2>13. License</h2>
+          <p><strong>Purpose:</strong><br>Specify the legal conditions governing reuse of the data.</p>
+          <p>
+            Pick the license from the list. If it isn’t listed, choose <em>Other…</em> and give its
+            <a href="https://spdx.org/licenses/" target="_blank" rel="noopener">SPDX identifier</a>.
+            If reuse is restricted, choose <em>Not available for external use</em>.
+          </p>
+        </section>
+
+        <section id="dataset-14">
+          <h2>14. Access link</h2>
+          <p><strong>Purpose:</strong><br>Provide a stable reference for obtaining the data or its documentation.</p>
+          <p>If the data is only available on request, write “N/A” and explain how to request it under More information.</p>
+        </section>
+
+        <section id="dataset-15">
+          <h2>15. More information</h2>
+          <p>Provide supplementary material that supports responsible reuse:</p>
+          <ul>
+            <li>Documentation or a data paper</li>
+            <li>Publications</li>
+            <li>How to request access</li>
+            <li>Contact information</li>
+          </ul>
+        </section>
+
+        <section id="dataset-checklist">
+          <hr>
+          <h2>Dataset quality checklist</h2>
+          <p>A dataset record is considered complete if a technically competent developer can:</p>
+          <ul>
+            <li>Understand what the data contains and where and when it was acquired</li>
+            <li>Judge whether its resolution, coverage and labels fit their purpose</li>
+            <li>Read it with their tools (format, coordinate reference system)</li>
+            <li>Understand the licensing conditions</li>
+            <li>Find out how to obtain it</li>
+          </ul>
         </section>
 
       </main>

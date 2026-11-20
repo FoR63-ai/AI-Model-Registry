@@ -9,8 +9,13 @@
   "architecture": "Segformer",
   "trainingDataOrigin": "True orthophotos (0.25 cm) and normalised elevation model.",
   "primaryPerformanceMetric": "F-score: 95%.",
-  "license": "Model not available for external use",
+  "license": "Not available for external use",
   "accessLink": "N/A",
   "moreInformation": "N/A",
+  "tags": [
+    "nDSM",
+    "Orthophoto",
+    "Buildings"
+  ],
   "lastUpdated": "2026-09-09T08:08:48.369Z"
 }

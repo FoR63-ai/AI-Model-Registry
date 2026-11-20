@@ -192,6 +192,40 @@
       font-size: 12px;
     }
 
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      white-space: normal;
+    }
+
+    a.tag {
+      display: inline-flex;
+      padding: 2px 10px;
+      font-size: 12px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    a.tag:hover {
+      background: var(--surface);
+      border-color: var(--muted-2);
+      color: var(--ink);
+      text-decoration: none;
+    }
+
+    ul.linked {
+      margin: 0;
+      padding-left: 18px;
+      white-space: normal;
+    }
+
+    ul.linked li + li {
+      margin-top: 4px;
+    }
+
     @media (max-width: 760px) {
       .page {
         padding: 32px 20px 56px;
@@ -236,7 +270,7 @@
   </header>
 
   <div class="topbar">
-    <a href="index.html">← Back to index</a>
+    <a href="index.html" id="backLink">← Back to index</a>
     <div class="muted" id="metaHint"></div>
   </div>
 
@@ -247,26 +281,37 @@
 </div>
 
 <!-- Bump ?v= whenever js/*.js changes — see index.html for why. -->
-<script src="js/config.js?v=20260909c"></script>
-<script src="js/common.js?v=20260909c"></script>
-<script src="js/data-loader.js?v=20260909c"></script>
+<script src="js/schema.js?v=20261120a"></script>
+<script src="js/config.js?v=20261120a"></script>
+<script src="js/common.js?v=20261120a"></script>
+<script src="js/data-loader.js?v=20261120a"></script>
 <script>
+  // detail.html?type=model|dataset&id=<id> — "type" defaults to model so
+  // older links (detail.html?id=<id>) keep working.
   (function () {
-    const {
-      esc,
-      textOrDash,
-      linkOrDash,
-      normalizeModel,
-      formatDate,
-      deleteIssueUrl
-    } = window.ModelRegistryUtils;
-
+    const schema = window.REGISTRY_SCHEMA;
+    const U = window.ModelRegistryUtils;
     const config = window.REGISTRY_CONFIG || {};
+    const { loadRecords } = window.ModelRegistryData;
+    const { esc } = U;
 
-    const { loadModels } = window.ModelRegistryData;
+    const params = new URLSearchParams(location.search);
+    const typeKey = schema.TYPES[params.get('type')] ? params.get('type') : 'model';
+    const type = schema.TYPES[typeKey];
+    const id = params.get('id');
 
-    function getId() {
-      return new URLSearchParams(location.search).get('id');
+    const backLink = document.getElementById('backLink');
+    backLink.href = U.indexUrl(typeKey);
+    backLink.textContent = `← Back to ${type.plural.toLowerCase()}`;
+
+    function show(html) {
+      document.getElementById('app').innerHTML = html;
+    }
+
+    function showError(title, message) {
+      document.title = title;
+      document.getElementById('metaHint').textContent = '';
+      show(`<h1>${esc(title)}</h1><p>${esc(message)}</p>`);
     }
 
     function row(label, valueHtml) {
@@ -276,88 +321,103 @@
       `;
     }
 
-    function show(html) {
-      document.getElementById('app').innerHTML = html;
+    // Escape text, then turn bare URLs into links.
+    function textWithLinks(value) {
+      const html = U.textOrDash(value);
+      return html.replace(/https?:\/\/[^\s<]+[^\s<.,;:)]/g, (url) => `<a href="${url}" target="_blank" rel="noopener">${url}</a>`);
     }
 
-    function showError(title, message) {
-      document.title = title;
-      document.getElementById('metaHint').textContent = '';
-      show(`
-        <h1>${esc(title)}</h1>
-        <p>${esc(message)}</p>
-      `);
+    function linkedList(typeOfLinked, records) {
+      if (!records.length) return '—';
+      return `<ul class="linked">${records.map(({ id: linkedId, record }) => record
+        ? `<li><a href="${U.detailUrl(typeOfLinked, linkedId)}">${esc(U.recordName(typeOfLinked, record))}</a> <span class="muted">— ${esc(record.organisation || '')}</span></li>`
+        : `<li>${esc(linkedId)} <span class="muted">(not registered)</span></li>`
+      ).join('')}</ul>`;
     }
 
-    function renderModel(model) {
-      const m = normalizeModel(model);
-      const title = `${m.modelName || m.id || 'Model'} – Detail`;
-      document.title = title;
+    function valueHtml(f, record, related) {
+      const value = record[f.key];
+      switch (f.input) {
+        case 'auto':
+          return U.formatDate(value);
+        case 'tags':
+          return value && value.length
+            ? `<div class="tags">${value.map((t) => `<a class="tag" href="${U.indexUrl(typeKey, { tag: t })}">${esc(t)}</a>`).join('')}</div>`
+            : '—';
+        case 'datasets':
+          return linkedList('dataset', (value || []).map((linkedId) => ({
+            id: linkedId,
+            record: related.datasets.find((d) => d.id === linkedId)
+          })));
+        default:
+          return f.link ? U.linkOrDash(value) : textWithLinks(value);
+      }
+    }
 
-      const hintParts = [];
-      if (m.id) hintParts.push(`ID: ${m.id}`);
-      if (m.organisation) hintParts.push(`Organisation: ${m.organisation}`);
-      if (m.modelStatus) hintParts.push(`Status: ${m.modelStatus}`);
-      document.getElementById('metaHint').textContent = hintParts.join(' • ');
+    function render(record, related) {
+      const name = U.recordName(typeKey, record);
+      document.title = `${name} – ${type.label} detail`;
+
+      const badgeKey = typeKey === 'model' ? 'modelStatus' : 'dataType';
+      const hint = [`ID: ${record.id}`];
+      if (record.organisation) hint.push(`Organisation: ${record.organisation}`);
+      if (record[badgeKey]) hint.push(`${schema.field(typeKey, badgeKey).label}: ${record[badgeKey]}`);
+      document.getElementById('metaHint').textContent = hint.join(' • ');
+
+      const rows = type.fields
+        .filter((f) => f.key !== 'id')
+        .map((f) => row(f.label, valueHtml(f, record, related)));
+
+      if (typeKey === 'dataset') {
+        const trainedOn = related.models
+          .filter((m) => (m.trainingDatasets || []).includes(record.id))
+          .map((m) => ({ id: m.id, record: m }));
+        rows.splice(rows.length - 1, 0, row('Models trained on this dataset', linkedList('model', trainedOn)));
+      }
 
       show(`
         <div class="detail-actions">
-          <h1>${esc(m.modelName || 'Untitled model')}</h1>
+          <h1>${esc(name)}</h1>
           <div class="actions">
-            <a class="button-link ghost" href="index.html?edit=${encodeURIComponent(m.id)}">Edit</a>
+            <a class="button-link ghost" href="index.html?edit=${encodeURIComponent(record.id)}&type=${typeKey}#${type.hash}">Edit</a>
             <a class="button-link ghost danger" id="deleteLink" target="_blank" rel="noopener">Propose deletion</a>
           </div>
         </div>
         <div class="muted">
-          ${m.id ? `<span class="badge">${esc(m.id)}</span>` : ''}
-          ${m.modelStatus ? ` &nbsp;•&nbsp; <span class="badge">${esc(m.modelStatus)}</span>` : ''}
+          <span class="badge">${esc(record.id)}</span>
+          ${record[badgeKey] ? ` &nbsp;•&nbsp; <span class="badge">${esc(record[badgeKey])}</span>` : ''}
         </div>
 
         <div class="grid">
-          ${row('Model name', textOrDash(m.modelName))}
-          ${row('Organisation', textOrDash(m.organisation))}
-          ${row('Model Status', textOrDash(m.modelStatus))}
-          ${row('AI task', textOrDash(m.aiTask))}
-          ${row('Input specification', textOrDash(m.inputSpecification))}
-          ${row('Output specification', textOrDash(m.outputSpecification))}
-          ${row('Architecture', textOrDash(m.architecture))}
-          ${row('Training data origin', textOrDash(m.trainingDataOrigin))}
-          ${row('Primary performance metric', textOrDash(m.primaryPerformanceMetric))}
-          ${row('License', textOrDash(m.license))}
-          ${row('Access link', linkOrDash(m.accessLink))}
-          ${row('More Information', textOrDash(m.moreInformation))}
-          ${row('Last updated', formatDate(m.lastUpdated))}
+          ${rows.join('')}
         </div>
       `);
 
       const deleteLink = document.getElementById('deleteLink');
-      if (deleteLink) {
-        deleteLink.href = deleteIssueUrl(m, config);
-        deleteLink.addEventListener('click', (e) => {
-          if (!confirm(`Open a GitHub issue proposing deletion of "${m.modelName || m.id}"? A maintainer will review it before it's removed.`)) {
-            e.preventDefault();
-          }
-        });
-      }
+      deleteLink.href = U.deleteIssueUrl(typeKey, record, config);
+      deleteLink.addEventListener('click', (e) => {
+        if (!confirm(`Open a GitHub issue proposing deletion of "${name}"? A maintainer will review it before it's removed.`)) {
+          e.preventDefault();
+        }
+      });
     }
 
     async function main() {
       try {
-        const id = getId();
         if (!id) {
           showError('Not found', 'Missing query parameter: ?id=...');
           return;
         }
 
-        const models = await loadModels();
-        const model = models.find((item) => String(item.id) === String(id));
+        const [models, datasets] = await Promise.all([loadRecords('model'), loadRecords('dataset')]);
+        const record = (typeKey === 'model' ? models : datasets).find((r) => String(r.id) === String(id));
 
-        if (!model) {
-          showError('Not found', `No model found for id="${id}".`);
+        if (!record) {
+          showError('Not found', `No ${type.label.toLowerCase()} found for id="${id}".`);
           return;
         }
 
-        renderModel(model);
+        render(record, { models, datasets });
       } catch (error) {
         console.error(error);
         showError('Error', `A script error stopped the page: ${error?.message || String(error)}`);

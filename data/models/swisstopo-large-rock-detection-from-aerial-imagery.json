@@ -11,5 +11,11 @@
   "primaryPerformanceMetric": "Recall ≈ 74% and Precision ≈ 63% on independent test set (327 annotated rocks)",
   "accessLink": "https://github.com/eceo-epfl/large-rock-detection/tree/master",
   "moreInformation": "The model detects large rock formations using combined RGB imagery and elevation-derived features. It is optimized for Alpine terrain and favors recall over precision, requiring manual filtering of false positives. The pipeline includes automatic data download, tiling, inference, and geospatial output generation. Confidence thresholds can be adjusted to trade off completeness vs. accuracy.",
+  "tags": [
+    "RGB",
+    "DEM",
+    "Orthophoto",
+    "Aerial"
+  ],
   "lastUpdated": "2026-05-19T06:00:29.000Z"
 }

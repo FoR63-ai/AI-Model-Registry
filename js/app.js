@@ -1,148 +1,292 @@
+// Front page: one tab per record type (Models | Datasets), each with its own
+// search, filters, sort and table, all built from js/schema.js.
 (function () {
-  const {
-    normalize,
-    esc,
-    uniqueSorted,
-    buildSearchText,
-    normalizeModel,
-    formatDate
-  } = window.ModelRegistryUtils;
+  const schema = window.REGISTRY_SCHEMA;
+  const U = window.ModelRegistryUtils;
+  const { loadRecords } = window.ModelRegistryData;
 
-  const { loadModels } = window.ModelRegistryData;
+  const typeKeys = Object.keys(schema.TYPES);
+  const tagOrder = schema.TAGS.map((t) => t.tag);
 
-  const els = {
-    q: document.getElementById('q'),
-    org: document.getElementById('org'),
-    status: document.getElementById('status'),
-    sort: document.getElementById('sort'),
-    clear: document.getElementById('clear'),
-    count: document.getElementById('count'),
-    rows: document.getElementById('rows'),
-    emptyState: document.getElementById('emptyState')
+  const SEARCH_PLACEHOLDER = {
+    model: 'e.g. Sentinel-2, EPSG:3857, transformer…',
+    dataset: 'e.g. LiDAR, orthophoto, Catalonia…'
   };
 
-  let DATA = [];
+  const els = {
+    tabs: document.getElementById('tabs'),
+    panels: document.getElementById('panels'),
+    submit: document.getElementById('openSubmit')
+  };
 
-  function populateFilters() {
-    els.org.innerHTML = '<option value="">All</option>';
-    els.status.innerHTML = '<option value="">All</option>';
+  // typeKey -> { data: [...], els: {...} }
+  const state = {};
 
-    uniqueSorted(DATA.map((item) => item.organisation)).forEach((value) => {
-      const opt = document.createElement('option');
-      opt.value = value;
-      opt.textContent = value;
-      els.org.appendChild(opt);
-    });
-
-    uniqueSorted(DATA.map((item) => item.modelStatus)).forEach((value) => {
-      const opt = document.createElement('option');
-      opt.value = value;
-      opt.textContent = value;
-      els.status.appendChild(opt);
-    });
+  function typeFromHash() {
+    const hash = location.hash.replace('#', '');
+    return typeKeys.find((k) => schema.TYPES[k].hash === hash) || typeKeys[0];
   }
 
-  function sortItems(items) {
-    const sortValue = els.sort.value;
+  function countLabel(typeKey, n) {
+    const type = schema.TYPES[typeKey];
+    return `${n} ${(n === 1 ? type.label : type.plural).toLowerCase()}`;
+  }
 
-    const sorters = {
-      name_asc: (a, b) => (a.modelName || '').localeCompare(b.modelName || ''),
-      name_desc: (a, b) => (b.modelName || '').localeCompare(a.modelName || ''),
-      org_asc: (a, b) => (a.organisation || '').localeCompare(b.organisation || ''),
-      org_desc: (a, b) => (b.organisation || '').localeCompare(a.organisation || ''),
-      status_asc: (a, b) => (a.modelStatus || '').localeCompare(b.modelStatus || ''),
-      status_desc: (a, b) => (b.modelStatus || '').localeCompare(a.modelStatus || ''),
-      updated_desc: (a, b) => (b.lastUpdated || '').localeCompare(a.lastUpdated || ''),
-      updated_asc: (a, b) => (a.lastUpdated || '').localeCompare(b.lastUpdated || '')
+  // ---------------------------------------------------------------------------
+  // Markup
+  // ---------------------------------------------------------------------------
+  function buildTabs() {
+    els.tabs.innerHTML = typeKeys.map((k) => {
+      const type = schema.TYPES[k];
+      return `
+        <a class="tab" role="tab" id="tab-${k}" href="#${type.hash}" aria-controls="panel-${k}" data-type="${k}">
+          ${U.esc(type.plural)} <span class="tab-count" id="tab-count-${k}"></span>
+        </a>`;
+    }).join('');
+  }
+
+  function buildPanel(typeKey) {
+    const type = schema.TYPES[typeKey];
+    const p = `${typeKey}-`;
+    const section = document.createElement('section');
+    section.className = 'panel';
+    section.id = `panel-${typeKey}`;
+    section.setAttribute('role', 'tabpanel');
+    section.setAttribute('aria-labelledby', `tab-${typeKey}`);
+    section.hidden = true;
+
+    section.innerHTML = `
+      <div class="filters">
+        <div class="field field-search">
+          <label for="${p}q">Search</label>
+          <input id="${p}q" type="search" placeholder="${U.esc(SEARCH_PLACEHOLDER[typeKey] || '')}" />
+        </div>
+        ${type.filters.map((f) => `
+          <div class="field">
+            <label for="${p}f-${f.key}">${U.esc(f.label)}</label>
+            <select id="${p}f-${f.key}" data-filter="${f.key}"><option value="">All</option></select>
+          </div>`).join('')}
+        <div class="field">
+          <label for="${p}sort">Sort</label>
+          <select id="${p}sort">
+            ${type.sorts.map((s) => `<option value="${s.value}">${U.esc(s.label)}</option>`).join('')}
+          </select>
+        </div>
+        <button class="clear" type="button">Clear</button>
+      </div>
+
+      <div class="muted count" aria-live="polite">Loading ${type.plural.toLowerCase()}…</div>
+
+      <table>
+        <colgroup>
+          ${type.columns.map((c) => `<col style="width:${c.width};" />`).join('')}
+        </colgroup>
+        <thead>
+          <tr>${type.columns.map((c) => `<th>${U.esc(c.label)}</th>`).join('')}</tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+
+      <div class="empty" hidden></div>
+    `;
+
+    els.panels.appendChild(section);
+
+    state[typeKey] = {
+      data: [],
+      els: {
+        panel: section,
+        q: section.querySelector(`#${p}q`),
+        sort: section.querySelector(`#${p}sort`),
+        clear: section.querySelector('.clear'),
+        count: section.querySelector('.count'),
+        rows: section.querySelector('tbody'),
+        empty: section.querySelector('.empty'),
+        filters: Object.fromEntries(
+          [...section.querySelectorAll('[data-filter]')].map((el) => [el.dataset.filter, el])
+        )
+      }
     };
-
-    return items.slice().sort(sorters[sortValue] || sorters.name_asc);
   }
 
-  function render() {
-    const q = normalize(els.q.value);
-    const org = els.org.value;
-    const status = els.status.value;
+  // ---------------------------------------------------------------------------
+  // Filters, sorting, rendering
+  // ---------------------------------------------------------------------------
+  function populateFilters(typeKey) {
+    const { data, els: e } = state[typeKey];
 
-    let items = DATA.filter((model) => {
-      if (org && model.organisation !== org) return false;
-      if (status && model.modelStatus !== status) return false;
-      if (q && !model.__searchText.includes(q)) return false;
-      return true;
+    for (const [key, select] of Object.entries(e.filters)) {
+      let options;
+      if (key === 'tags') {
+        const counts = {};
+        data.forEach((r) => (r.tags || []).forEach((t) => { counts[t] = (counts[t] || 0) + 1; }));
+        options = Object.keys(counts)
+          .sort((a, b) => tagOrder.indexOf(a) - tagOrder.indexOf(b))
+          .map((t) => ({ value: t, label: `${t} (${counts[t]})` }));
+      } else {
+        const vocab = schema.field(typeKey, key)?.vocab;
+        const values = U.uniqueSorted(data.map((r) => r[key]));
+        if (vocab) {
+          const order = schema.VOCAB[vocab];
+          values.sort((a, b) => (order.indexOf(a) + 1 || 999) - (order.indexOf(b) + 1 || 999));
+        }
+        options = values.map((v) => ({ value: v, label: v }));
+      }
+
+      const current = select.value;
+      select.innerHTML = '<option value="">All</option>' +
+        options.map((o) => `<option value="${U.esc(o.value)}">${U.esc(o.label)}</option>`).join('');
+      select.value = options.some((o) => o.value === current) ? current : '';
+    }
+  }
+
+  function sortItems(typeKey, items) {
+    const type = schema.TYPES[typeKey];
+    const sort = type.sorts.find((s) => s.value === state[typeKey].els.sort.value) || type.sorts[0];
+    const dir = sort.desc ? -1 : 1;
+    return items.slice().sort((a, b) => dir * String(a[sort.key] || '').localeCompare(String(b[sort.key] || '')));
+  }
+
+  function cell(typeKey, column, record) {
+    const value = record[column.key];
+
+    if (column.primary) {
+      const tags = (record.tags || []).map((t) => {
+        const active = state[typeKey].els.filters.tags?.value === t;
+        return `<button type="button" class="tag${active ? ' active' : ''}" data-tag="${U.esc(t)}" aria-pressed="${active}">${U.esc(t)}</button>`;
+      }).join('');
+      return `
+        <a href="${U.detailUrl(typeKey, record.id)}"><strong>${U.esc(U.recordName(typeKey, record))}</strong></a>
+        <div class="muted">${U.esc(record.id || '')}</div>
+        ${tags ? `<div class="tags">${tags}</div>` : ''}`;
+    }
+    if (column.date) return U.formatDate(value);
+    if (!value) return '—';
+    if (column.badge) return `<span class="badge">${U.esc(value)}</span>`;
+    return U.esc(value);
+  }
+
+  function render(typeKey) {
+    const type = schema.TYPES[typeKey];
+    const { data, els: e } = state[typeKey];
+    const q = U.normalize(e.q.value);
+
+    let items = data.filter((record) => {
+      for (const [key, select] of Object.entries(e.filters)) {
+        const want = select.value;
+        if (!want) continue;
+        if (key === 'tags' ? !(record.tags || []).includes(want) : record[key] !== want) return false;
+      }
+      return !q || record.__searchText.includes(q);
     });
 
-    items = sortItems(items);
+    items = sortItems(typeKey, items);
 
-    els.count.textContent = `${items.length} model(s)`;
+    e.count.textContent = items.length === data.length
+      ? countLabel(typeKey, data.length)
+      : `${items.length} of ${countLabel(typeKey, data.length)}`;
 
-    els.rows.innerHTML = items.map((m) => `
+    e.rows.innerHTML = items.map((record) => `
       <tr>
-        <td data-label="Model name">
-          <a href="detail.html?id=${encodeURIComponent(m.id)}">
-            <strong>${esc(m.modelName || m.id || 'Untitled model')}</strong>
-          </a>
-          <div class="muted" style="padding-right:0;">${esc(m.id || '')}</div>
-        </td>
-        <td data-label="Organisation">${esc(m.organisation || '—')}</td>
-        <td data-label="Model Status">${m.modelStatus ? `<span class="badge">${esc(m.modelStatus)}</span>` : '—'}</td>
-        <td data-label="AI task">${esc(m.aiTask || '—')}</td>
-        <td data-label="Primary performance metric">${esc(m.primaryPerformanceMetric || '—')}</td>
-        <td data-label="License">${esc(m.license || '—')}</td>
-        <td data-label="Last updated">${formatDate(m.lastUpdated)}</td>
+        ${type.columns.map((c) => `<td data-label="${U.esc(c.label)}">${cell(typeKey, c, record)}</td>`).join('')}
       </tr>
     `).join('');
 
-    els.emptyState.hidden = items.length !== 0;
+    e.empty.hidden = items.length !== 0;
+    e.empty.textContent = data.length
+      ? `No ${type.plural.toLowerCase()} matched your filters.`
+      : `No ${type.plural.toLowerCase()} registered yet. Use “Submit ${type.label.toLowerCase()}” above to add the first one.`;
   }
 
-  function wire() {
-    els.q?.addEventListener('input', render);
-    els.org?.addEventListener('change', render);
-    els.status?.addEventListener('change', render);
-    els.sort?.addEventListener('change', render);
-    els.clear?.addEventListener('click', () => {
-      els.q.value = '';
-      els.org.value = '';
-      els.status.value = '';
-      els.sort.value = 'name_asc';
-      render();
+  function wire(typeKey) {
+    const e = state[typeKey].els;
+    const rerender = () => render(typeKey);
+
+    e.q.addEventListener('input', rerender);
+    e.sort.addEventListener('change', rerender);
+    Object.values(e.filters).forEach((select) => select.addEventListener('change', rerender));
+
+    e.clear.addEventListener('click', () => {
+      e.q.value = '';
+      Object.values(e.filters).forEach((select) => { select.value = ''; });
+      e.sort.selectedIndex = 0;
+      rerender();
+    });
+
+    // Clicking a tag chip filters by that tag; clicking the active one clears it.
+    e.rows.addEventListener('click', (event) => {
+      const chip = event.target.closest('.tag[data-tag]');
+      if (!chip || !e.filters.tags) return;
+      e.filters.tags.value = e.filters.tags.value === chip.dataset.tag ? '' : chip.dataset.tag;
+      rerender();
     });
   }
 
-  async function init() {
+  // ---------------------------------------------------------------------------
+  // Tabs
+  // ---------------------------------------------------------------------------
+  function showTab(typeKey) {
+    for (const k of typeKeys) {
+      const active = k === typeKey;
+      state[k].els.panel.hidden = !active;
+      const tab = document.getElementById(`tab-${k}`);
+      tab.classList.toggle('active', active);
+      tab.setAttribute('aria-selected', String(active));
+    }
+
+    const type = schema.TYPES[typeKey];
+    els.submit.textContent = `Submit ${type.label.toLowerCase()}`;
+    els.submit.dataset.type = typeKey;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Start-up
+  // ---------------------------------------------------------------------------
+  async function loadType(typeKey) {
+    const e = state[typeKey].els;
     try {
-      const models = await loadModels();
-
-      DATA = models.map((model) => {
-        const normalized = normalizeModel(model);
-        return {
-          ...normalized,
-          __searchText: buildSearchText(normalized)
-        };
-      });
-
-      window.MODELS = DATA;
-
-      populateFilters();
-      wire();
-      render();
-
-      const editId = new URLSearchParams(location.search).get('edit');
-      if (editId) {
-        const model = DATA.find((item) => String(item.id) === String(editId));
-        if (model && window.ModelRegistrySubmit) {
-          window.ModelRegistrySubmit.openForEdit(model);
-        }
-      }
+      const records = await loadRecords(typeKey);
+      state[typeKey].data = records.map((r) => ({ ...r, __searchText: U.buildSearchText(typeKey, r) }));
+      document.getElementById(`tab-count-${typeKey}`).textContent = String(records.length);
+      populateFilters(typeKey);
+      render(typeKey);
     } catch (error) {
       console.error(error);
-      els.count.textContent = 'Failed to load models.';
-      els.rows.innerHTML = `
-        <tr>
-          <td colspan="6">Could not load model data.</td>
-        </tr>
-      `;
-      els.emptyState.hidden = true;
+      e.count.textContent = `Failed to load ${schema.TYPES[typeKey].plural.toLowerCase()}.`;
+      e.rows.innerHTML = `<tr><td colspan="${schema.TYPES[typeKey].columns.length}">Could not load data.</td></tr>`;
+    }
+  }
+
+  async function init() {
+    buildTabs();
+    typeKeys.forEach(buildPanel);
+    typeKeys.forEach(wire);
+
+    const startType = typeFromHash();
+    showTab(startType);
+    window.addEventListener('hashchange', () => showTab(typeFromHash()));
+
+    await Promise.all(typeKeys.map(loadType));
+
+    const params = new URLSearchParams(location.search);
+
+    // index.html?tag=LiDAR#datasets — preselect a tag (links from detail pages).
+    const tag = params.get('tag');
+    const tagFilter = state[startType].els.filters.tags;
+    if (tag && tagFilter && [...tagFilter.options].some((o) => o.value === tag)) {
+      tagFilter.value = tag;
+      render(startType);
+    }
+
+    // index.html?edit=<id>&type=dataset — open the edit form (links from detail pages).
+    const editId = params.get('edit');
+    if (editId) {
+      const typeKey = schema.TYPES[params.get('type')] ? params.get('type') : 'model';
+      const record = state[typeKey].data.find((r) => String(r.id) === String(editId));
+      if (record && window.ModelRegistrySubmit) {
+        showTab(typeKey);
+        window.ModelRegistrySubmit.open(typeKey, record);
+      }
     }
   }
 

@@ -2,81 +2,89 @@
 
 Backlog of improvements to the registry. Tick items off as they land.
 
+Items 1–5 are implemented (November 2026) and awaiting review. What's still
+open is marked `[ ]`.
+
 ## 1. Drop-down lists and selections instead of free text
 
-Free text has already produced inconsistent values in `data/models/`, which
-breaks filtering (the Status filter shows `In production` and `In Production`
-as separate options):
+Free text had produced inconsistent values in `data/models/`, which broke
+filtering (the Status filter showed `In production` and `In Production` as
+separate options):
 
-| Field | Values seen today |
+| Field | Values seen before the clean-up |
 |---|---|
 | Model status | `In production` (11), `Produktion` (3), `In Production` (1), `Experimental`, `Validated` |
 | AI task | `Semantic segmentation`, `Semantic Segmentation`, `Semantic segmentation.`, `point cloud semantic segmetnation`, plus long one-off descriptions |
 | License | 11 empty; restrictions written five different ways (`Model only for internal use`, `Not public available`, …) |
 
-- [ ] **Model status** → fixed drop-down using the vocabulary already on the
+- [x] **Model status** → fixed drop-down using the vocabulary already on the
       guidance page: Concept, Experimental, Validated, Production-ready,
       In production, Deprecated.
-- [ ] **AI task** → drop-down of the guidance page's task types (Image
+- [x] **AI task** → drop-down of the guidance page's task types (Image
       classification, Semantic segmentation, Object detection, Change detection,
       Super-resolution, Document understanding) plus point-cloud
       classification/segmentation, and an "Other" option that reveals a text box.
-- [ ] **Organisation** → drop-down of existing organisations, with "Other" for
+- [x] **Organisation** → drop-down of existing organisations, with "Other" for
       new ones.
-- [ ] **License** → common licenses (MIT, Apache-2.0, AGPL-3.0, CC-BY-4.0,
+- [x] **License** → common licenses (MIT, Apache-2.0, AGPL-3.0, CC-BY-4.0,
       Etalab-2.0, …) plus "Not available for external use" and "Other".
-- [ ] **Architecture** → keep free text, but suggest existing values as you type.
-- [ ] Clean up the existing records to match the new vocabularies (e.g.
+- [x] **Architecture** → keep free text, but suggest existing values as you type.
+- [x] Clean up the existing records to match the new vocabularies (e.g.
       `Produktion` → `In production`), otherwise the drop-downs and old data
       won't line up.
-- [ ] Make `scripts/validate-models.mjs` reject values outside the
-      vocabularies, so new inconsistencies can't creep back in.
+- [x] Make `scripts/validate-records.mjs` reject values outside the
+      vocabularies, so new inconsistencies can't creep back in. (Status and
+      data type are strict; AI task, organisation and license also allow
+      "Other". Known variants are mapped automatically — see `ALIASES` in
+      `js/schema.js`.)
 
 ## 2. Info (i) on each field + example placeholders
 
-- [ ] Add an (i) icon next to each field in the submit/edit form that shows the
+- [x] Add an (i) icon next to each field in the submit/edit form that shows the
       matching section of `metadata-guidance.html` (sections 1–12 map
       one-to-one to the form fields).
-- [ ] Put an example in every text field's placeholder. The guidance page
+- [x] Put an example in every text field's placeholder. The guidance page
       already has some (Model name: "Buildings detection", Organisation:
       "Lantmäteriet", Architecture: "U-Net convolutional neural network"); write
       examples for the fields that have none (input/output specification,
       training data origin, performance metric, access link, more information).
-- [ ] Keep the guidance text in one place (shared between the guidance page and
+- [x] Keep the guidance text in one place (shared between the guidance page and
       the tooltips) so the two can't drift apart.
 
 ## 3. Check applicable standards (OGC and others)
 
 Evaluate whether the metadata fields should align with, or be exportable to:
 
-- [ ] **STAC Machine Learning Model (MLM) extension** — describes a model's
+- [x] **STAC Machine Learning Model (MLM) extension** — describes a model's
       inputs (bands, tile size), outputs, architecture and framework; the
       closest match to this registry's fields.
-- [ ] **OGC TrainingDML-AI** (Training Data Markup Language for AI) — for
+- [x] **OGC TrainingDML-AI** (Training Data Markup Language for AI) — for
       describing training data (our "Training data origin" field).
-- [ ] **OGC API – Records** — for exposing the catalogue as a standard,
+- [x] **OGC API – Records** — for exposing the catalogue as a standard,
       machine-readable API other catalogues can harvest.
 - [ ] **ISO 19115** (geographic metadata) and **ISO 19157** (data quality —
       relevant to "Primary performance metric").
-- [ ] **SPDX license identifiers** — standard names for the License drop-down.
+- [x] **SPDX license identifiers** — standard names for the License drop-down.
 - [ ] Check with the **OGC GeoAI Domain Working Group** whether other
       agencies already use a profile we should follow.
 
-Outcome: a short recommendation of which (if any) to adopt, and which field
-changes that would mean.
+Outcome: see [`docs/standards-review.md`](docs/standards-review.md) —
+align models with STAC MLM, target OGC TrainingDML-AI for datasets, and add
+export scripts when needed; no change to our own JSON format required now.
+ISO 19115/19157 and the GeoAI working group are still to check.
 
 ## 4. Searchable tags for recurring terms
 
-- [ ] Add a `tags` field to models (e.g. `RGB`, `LiDAR`, `DSM`, `DEM`,
+- [x] Add a `tags` field to models (e.g. `RGB`, `LiDAR`, `DSM`, `DEM`,
       `Orthophoto`, `Point cloud`, `Sentinel-2`, `Aerial`, `Building`, `Road`).
-- [ ] Tag picker in the submit/edit form from a fixed tag list (so it's `LiDAR`
+- [x] Tag picker in the submit/edit form from a fixed tag list (so it's `LiDAR`
       everywhere, not `Lidar` / `LIDAR`), with suggestions based on what's
       written in the input specification.
-- [ ] Clickable tag chips on the index page and detail page that filter the
+- [x] Clickable tag chips on the index page and detail page that filter the
       table.
-- [ ] Back-fill tags on the existing models.
-- [ ] Add `tags` to `schema/model.schema.json`, `scripts/validate-models.mjs`
-      and `js/common.js` (the validator rejects unknown fields).
+- [x] Back-fill tags on the existing models.
+- [x] Add `tags` to the record schema (now all in `js/schema.js`, which the
+      validator, the form and the generated `schema/*.schema.json` share).
 
 ## 5. Datasets tab
 
@@ -93,7 +101,7 @@ Decisions so far:
 - **Linking:** both ways. A model lists the datasets it was trained on, and a
   dataset's detail page shows the models trained on it.
 
-Proposed fields (draft — adjust before building):
+Fields (built as drafted below — adjust after review):
 
 | Field | Notes |
 |---|---|
@@ -118,22 +126,24 @@ Proposed fields (draft — adjust before building):
 \* required
 
 Work involved:
-- [ ] Agree the field list above.
-- [ ] `data/datasets/*.json`, a `data/datasets.json` index, a
+- [ ] Agree the field list above with the team.
+- [ ] Replace the three example datasets (marked EXAMPLE RECORD) with real
+      submissions, or have the organisations confirm them.
+- [x] `data/datasets/*.json`, a `data/datasets.json` index, a
       `schema/dataset.schema.json`, and validation — extend
-      `scripts/build-index.mjs` and `scripts/validate-models.mjs` rather than
-      copying them.
-- [ ] Tabs on `index.html`; a dataset detail page.
-- [ ] Submit/edit/delete form for datasets. The GitHub issue must say whether
+      `scripts/build-index.mjs` and `scripts/validate-records.mjs` (renamed
+      from `validate-models.mjs`) rather than copying them.
+- [x] Tabs on `index.html`; a dataset detail page.
+- [x] Submit/edit/delete form for datasets. The GitHub issue must say whether
       it's a model or a dataset so the approval workflow writes to the right
       folder; extend `approve-model.yml` and `rebuild-index.yml` to handle
       `data/datasets/`.
-- [ ] Linking: add a "Training datasets" field to models (a pick-list of
+- [x] Linking: add a "Training datasets" field to models (a pick-list of
       registered datasets). Store the link on the model side only, and have
       the dataset page work out "models trained on this" from that — one
       source of truth, nothing to keep in sync.
-- [ ] A datasets section on the guidance page.
-- [ ] Items 1, 2 and 4 (drop-downs, info icons, tags) apply to datasets too.
+- [x] A datasets section on the guidance page.
+- [x] Items 1, 2 and 4 (drop-downs, info icons, tags) apply to datasets too.
       For item 3, also evaluate **OGC TrainingDML-AI**, **Croissant** (ML
       dataset metadata) and **GeoDCAT-AP** for the dataset fields — they fit
       datasets better than models.
@@ -143,5 +153,9 @@ Work involved:
 - After any change to `js/*.js`, bump the `?v=` version on the script tags in
   `index.html` and `detail.html` (see the comment there), or visitors with a
   cached copy will see errors.
-- Items 1 and 4 both change the data format — doing the data clean-up in one
-  pass for both avoids touching every model file twice.
+- All record fields, drop-down lists, tags and validation rules live in
+  `js/schema.js`. Change them there; the form, detail page, validator,
+  approval workflow and `schema/*.schema.json` all follow.
+- Deleting a dataset that models link to leaves those links pointing at
+  nothing: the model page shows the id as "(not registered)" and
+  `npm run validate` prints a warning. Edit the models to remove the link.

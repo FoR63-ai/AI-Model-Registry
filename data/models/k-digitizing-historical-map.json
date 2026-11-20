@@ -9,5 +9,8 @@
   "architecture": "YOLO",
   "trainingDataOrigin": "old danish maps (KDS)",
   "accessLink": "https://github.com/rasmuspjohansson/danish-historical-map-yolo",
+  "tags": [
+    "Historical maps"
+  ],
   "lastUpdated": "2026-11-19T15:18:15.493Z"
 }

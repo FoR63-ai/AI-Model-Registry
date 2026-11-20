@@ -1,0 +1,18 @@
+{
+  "id": "icgc-territorial-lidar",
+  "datasetName": "Territorial LiDAR",
+  "organisation": "ICGC",
+  "dataType": "Point cloud",
+  "description": "ICGC's publicly available airborne LiDAR point clouds of Catalonia, used as input data for ICGC's vehicle classification model.",
+  "source": "Airborne laser scanning (ALS)",
+  "spatialCoverage": "Catalonia (Spain)",
+  "format": "LAS",
+  "accessLink": "https://www.icgc.cat/en/Geoinformation-and-Maps/Data-and-products/Elevations/Territorial-elevations/Territorial-LiDAR",
+  "moreInformation": "EXAMPLE RECORD for the preview, compiled from the training-data description of ICGC's vehicle classification model record. Not submitted by ICGC — confirm with them or delete before publishing.",
+  "tags": [
+    "LiDAR",
+    "Point cloud",
+    "Aerial"
+  ],
+  "lastUpdated": "2026-11-20T10:57:50.000Z"
+}

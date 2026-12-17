@@ -134,7 +134,6 @@
     if (f.vocab) return schema.VOCAB[f.vocab];
     const [models, datasets] = await Promise.all([loadRecords('model'), loadRecords('dataset')]);
     if (f.options === 'organisation') return U.uniqueSorted([...models, ...datasets].map((r) => r.organisation));
-    if (f.options === 'architecture') return U.uniqueSorted(models.map((r) => r.architecture));
     if (f.options === 'format') return U.uniqueSorted([...COMMON_FORMATS, ...datasets.map((r) => r.format)]);
     return [];
   }
@@ -145,9 +144,6 @@
 
   async function controlHtml(f, id) {
     const placeholder = f.placeholder ? ` placeholder="${U.esc(f.placeholder)}"` : '';
-    // Drop-downs can't have a placeholder, so their empty option carries the
-    // example instead (shown grayed out, like the text fields' placeholders).
-    const emptyOption = `<option value="">Select…${f.selectExample ? ` (e.g. ${U.esc(f.selectExample)})` : ''}</option>`;
 
     switch (f.input) {
       case 'id':
@@ -159,13 +155,13 @@
       case 'select':
         return `
           <select id="${id}" name="${f.key}">
-            ${emptyOption}
+            <option value="">Select…</option>
             ${optionTags(await optionsFor(f))}
           </select>`;
       case 'select-other':
         return `
           <select id="${id}" data-choice-for="${f.key}">
-            ${emptyOption}
+            <option value="">Select…</option>
             ${optionTags(await optionsFor(f))}
             <option value="${OTHER}">Other…</option>
           </select>

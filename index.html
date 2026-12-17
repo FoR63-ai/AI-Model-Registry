@@ -617,6 +617,13 @@
       padding-left: 18px;
     }
 
+    .guide .iso {
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted-2);
+    }
+
     .guide .example {
       color: var(--muted);
       font-style: italic;
@@ -633,6 +640,54 @@
 
     .other-input {
       margin-top: 4px;
+    }
+
+    /* Section headings in the dataset form (ISO 19115 groups). */
+    .grid .form-group {
+      grid-column: 1 / -1;
+      margin: 14px 0 -6px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+      font-family: 'Source Serif 4', Georgia, serif;
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .grid .form-group:first-child {
+      margin-top: 0;
+    }
+
+    /* Bounding box and time period: several small inputs in one field. */
+    .parts {
+      display: grid;
+      gap: 8px;
+    }
+
+    .parts-bbox {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .parts-period {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .parts label {
+      display: grid;
+      gap: 3px;
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--muted);
+    }
+
+    .parts input {
+      min-width: 0;
+    }
+
+    @media (max-width: 760px) {
+      .parts-bbox {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
     }
 
     .tag-picker {
@@ -807,11 +862,11 @@
      visitors with a cached copy of one file but not another can hit
      mismatched-version errors (e.g. new HTML calling a function an old
      cached script doesn't have yet). -->
-<script src="js/schema.js?v=20261217c"></script>
-<script src="js/config.js?v=20261217c"></script>
-<script src="js/common.js?v=20261217c"></script>
-<script src="js/data-loader.js?v=20261217c"></script>
-<script src="js/submit.js?v=20261217c"></script>
-<script src="js/app.js?v=20261217c"></script>
+<script src="js/schema.js?v=20261217d"></script>
+<script src="js/config.js?v=20261217d"></script>
+<script src="js/common.js?v=20261217d"></script>
+<script src="js/data-loader.js?v=20261217d"></script>
+<script src="js/submit.js?v=20261217d"></script>
+<script src="js/app.js?v=20261217d"></script>
 </body>
 </html>

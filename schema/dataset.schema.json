@@ -7,7 +7,9 @@
     "id",
     "datasetName",
     "organisation",
-    "dataType"
+    "dataType",
+    "topicCategory",
+    "description"
   ],
   "properties": {
     "id": {
@@ -16,15 +18,37 @@
       "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
     },
     "datasetName": {
-      "description": "Dataset name",
+      "description": "Dataset name (ISO 19115: Citation title)",
       "type": "string"
     },
     "organisation": {
-      "description": "Organisation",
+      "description": "Organisation (ISO 19115: Responsible party: organisation name)",
       "type": "string"
     },
+    "responsibleRole": {
+      "description": "Role of the organisation (ISO 19115: Responsible party: role)",
+      "type": "string",
+      "enum": [
+        "Owner",
+        "Custodian",
+        "Originator",
+        "Publisher",
+        "Distributor",
+        "Resource provider",
+        "Point of contact",
+        "Principal investigator",
+        "Processor",
+        "Author",
+        "User"
+      ]
+    },
+    "contactEmail": {
+      "description": "Contact e-mail (ISO 19115: Responsible party: e-mail address)",
+      "type": "string",
+      "format": "email"
+    },
     "dataType": {
-      "description": "Data type",
+      "description": "Data type (ISO 19115: Spatial representation type)",
       "type": "string",
       "enum": [
         "Raster imagery",
@@ -35,44 +59,149 @@
         "Other"
       ]
     },
+    "topicCategory": {
+      "description": "Topic category (ISO 19115: Topic category)",
+      "type": "string",
+      "enum": [
+        "Imagery, base maps, earth cover",
+        "Elevation",
+        "Structure",
+        "Transportation",
+        "Inland waters",
+        "Oceans",
+        "Biota",
+        "Farming",
+        "Environment",
+        "Geoscientific information",
+        "Climatology, meteorology, atmosphere",
+        "Planning, cadastre",
+        "Boundaries",
+        "Location",
+        "Utilities, communication",
+        "Society",
+        "Economy",
+        "Health",
+        "Intelligence, military"
+      ]
+    },
     "description": {
-      "description": "Description",
+      "description": "Description (ISO 19115: Abstract)",
       "type": "string"
     },
-    "source": {
-      "description": "Source / sensor",
+    "purpose": {
+      "description": "Purpose (ISO 19115: Purpose)",
       "type": "string"
+    },
+    "identifier": {
+      "description": "Resource identifier (ISO 19115: Citation identifier)",
+      "type": "string"
+    },
+    "publicationDate": {
+      "description": "Publication date (ISO 19115: Citation date (publication))",
+      "type": "string",
+      "pattern": "^\\d{4}(-\\d{2}(-\\d{2})?)?$"
     },
     "spatialCoverage": {
-      "description": "Spatial coverage",
+      "description": "Spatial coverage (ISO 19115: Extent description)",
       "type": "string"
     },
-    "temporalCoverage": {
-      "description": "Time period",
-      "type": "string"
+    "boundingBox": {
+      "description": "Bounding box (WGS 84) (ISO 19115: Geographic bounding box). Decimal degrees, WGS 84.",
+      "type": "object",
+      "required": [
+        "west",
+        "south",
+        "east",
+        "north"
+      ],
+      "properties": {
+        "west": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "south": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "east": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "north": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        }
+      },
+      "additionalProperties": false
+    },
+    "temporalExtent": {
+      "description": "Time period (ISO 19115: Temporal extent). Dates as YYYY, YYYY-MM or YYYY-MM-DD; no end means a single date.",
+      "type": "object",
+      "required": [
+        "begin"
+      ],
+      "properties": {
+        "begin": {
+          "type": "string",
+          "pattern": "^\\d{4}(-\\d{2}(-\\d{2})?)?$"
+        },
+        "end": {
+          "type": "string",
+          "pattern": "^\\d{4}(-\\d{2}(-\\d{2})?)?$"
+        }
+      },
+      "additionalProperties": false
     },
     "resolution": {
-      "description": "Resolution",
+      "description": "Spatial resolution (ISO 19115: Spatial resolution (distance or scale))",
       "type": "string"
     },
     "crs": {
-      "description": "Coordinate reference system",
+      "description": "Coordinate reference system (ISO 19115: Reference system)",
       "type": "string"
     },
-    "format": {
-      "description": "Format",
+    "source": {
+      "description": "Source / sensor (ISO 19115: Lineage: source)",
       "type": "string"
     },
-    "size": {
-      "description": "Size",
+    "lineage": {
+      "description": "Lineage (ISO 19115: Lineage: statement)",
       "type": "string"
     },
     "annotations": {
-      "description": "Annotations",
+      "description": "Annotations (ISO 19115: Supplemental information)",
       "type": "string"
     },
+    "dataQuality": {
+      "description": "Data quality (ISO 19115: Data quality (ISO 19157))",
+      "type": "string"
+    },
+    "size": {
+      "description": "Size (ISO 19115: Supplemental information)",
+      "type": "string"
+    },
+    "format": {
+      "description": "Format (ISO 19115: Distribution format)",
+      "type": "string"
+    },
+    "accessLink": {
+      "description": "Access link (ISO 19115: Online resource (resource locator))",
+      "type": "string",
+      "anyOf": [
+        {
+          "format": "uri"
+        },
+        {
+          "const": "N/A"
+        }
+      ]
+    },
     "license": {
-      "description": "License",
+      "description": "License (ISO 19115: Use constraints)",
       "type": "string",
       "examples": [
         "MIT",
@@ -85,16 +214,52 @@
         "Not available for external use"
       ]
     },
-    "accessLink": {
-      "description": "Access link",
-      "type": "string"
+    "accessConstraints": {
+      "description": "Access to the data (ISO 19115: Access constraints (limitations on public access))",
+      "type": "string",
+      "enum": [
+        "No limitations",
+        "Registration required",
+        "On request",
+        "Restricted"
+      ]
+    },
+    "updateFrequency": {
+      "description": "Update frequency (ISO 19115: Maintenance and update frequency)",
+      "type": "string",
+      "enum": [
+        "Not planned",
+        "As needed",
+        "Irregular",
+        "Continual",
+        "Daily",
+        "Weekly",
+        "Fortnightly",
+        "Monthly",
+        "Quarterly",
+        "Biannually",
+        "Annually",
+        "Unknown"
+      ]
+    },
+    "metadataRecord": {
+      "description": "Existing metadata record (ISO 19115: Online resource (metadata))",
+      "type": "string",
+      "anyOf": [
+        {
+          "format": "uri"
+        },
+        {
+          "const": "N/A"
+        }
+      ]
     },
     "moreInformation": {
-      "description": "More information",
+      "description": "More information (ISO 19115: Supplemental information)",
       "type": "string"
     },
     "tags": {
-      "description": "Tags",
+      "description": "Tags (ISO 19115: Descriptive keywords)",
       "type": "array",
       "items": {
         "type": "string",
@@ -122,7 +287,7 @@
       }
     },
     "lastUpdated": {
-      "description": "Last updated",
+      "description": "Last updated (ISO 19115: Metadata date stamp)",
       "type": "string",
       "format": "date-time"
     }

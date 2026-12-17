@@ -7,6 +7,20 @@
   const { loadRecords } = window.ModelRegistryData;
 
   const OTHER = '__other__';
+
+  // The parts of the two structured inputs, with their labels and examples.
+  const PARTS = {
+    bbox: [
+      ['west', 'West', 'e.g. -5.2'],
+      ['south', 'South', 'e.g. 41.3'],
+      ['east', 'East', 'e.g. 9.6'],
+      ['north', 'North', 'e.g. 51.1']
+    ],
+    period: [
+      ['begin', 'From', 'e.g. 2017'],
+      ['end', 'To', 'e.g. 2022']
+    ]
+  };
   const GUIDANCE_URL = config.guidanceUrl || 'metadata-guidance.html';
 
   // Suggestions for the dataset "Format" field, merged with values in use.
@@ -184,6 +198,19 @@
               </label>`).join('')}
           </div>`;
       }
+      case 'bbox':
+      case 'period':
+        return `
+          <div class="parts parts-${f.input}" role="group" aria-labelledby="${id}-label">
+            ${PARTS[f.input].map(([part, label, example]) => `
+              <label>
+                <span>${label}</span>
+                <input data-part="${part}" autocomplete="off" placeholder="${U.esc(example)}"${f.input === 'bbox' ? ' inputmode="decimal"' : ''} />
+              </label>`).join('')}
+          </div>
+          <div class="field-hint">${f.input === 'bbox'
+            ? 'Decimal degrees (WGS 84). West and East are longitudes, South and North latitudes.'
+            : 'YYYY, YYYY-MM or YYYY-MM-DD. Leave “To” empty for a single date.'}</div>`;
       case 'tags':
         return `
           <div class="tag-picker" role="group" aria-labelledby="${id}-label">
@@ -197,7 +224,7 @@
 
   async function fieldHtml(f) {
     const id = `sf-${f.key}`;
-    const grouped = f.input === 'datasets' || f.input === 'tags';
+    const grouped = ['datasets', 'tags', 'bbox', 'period'].includes(f.input);
     const label = `${U.esc(f.label)}${f.required ? ' *' : ''}`;
     const hasInfo = Boolean(f.guide || f.help);
 
@@ -215,7 +242,14 @@
   async function buildForm(typeKey) {
     const fields = schema.TYPES[typeKey].fields.filter((f) => f.input !== 'auto');
     const parts = await Promise.all(fields.map(fieldHtml));
-    els.fields.innerHTML = parts.join('');
+    // Dataset fields are grouped by ISO 19115 section; start each group
+    // with a heading.
+    let group = null;
+    els.fields.innerHTML = fields.map((f, i) => {
+      const heading = f.group && f.group !== group ? `<h3 class="form-group">${U.esc(f.group)}</h3>` : '';
+      group = f.group || group;
+      return heading + parts[i];
+    }).join('');
   }
 
   // ---------------------------------------------------------------------------
@@ -241,6 +275,14 @@
         return [...w.querySelectorAll('input[type="checkbox"]:checked')].map((c) => c.value);
       case 'tags':
         return [...w.querySelectorAll('.tag[aria-pressed="true"]')].map((b) => b.dataset.tag);
+      case 'bbox':
+      case 'period': {
+        const value = {};
+        w.querySelectorAll('[data-part]').forEach((input) => {
+          if (input.value.trim()) value[input.dataset.part] = input.value.trim();
+        });
+        return Object.keys(value).length ? value : '';
+      }
       default: {
         const control = w.querySelector('input, textarea, select');
         return control ? control.value : '';
@@ -267,6 +309,14 @@
       case 'tags':
         w.querySelectorAll('.tag').forEach((b) => b.setAttribute('aria-pressed', String((value || []).includes(b.dataset.tag))));
         break;
+      case 'bbox':
+      case 'period': {
+        const parts = value && typeof value === 'object' ? value : {};
+        w.querySelectorAll('[data-part]').forEach((input) => {
+          input.value = parts[input.dataset.part] == null ? '' : String(parts[input.dataset.part]);
+        });
+        break;
+      }
       default: {
         const control = w.querySelector('input, textarea, select');
         if (control) control.value = value || '';
@@ -278,7 +328,10 @@
     const payload = {};
     for (const f of fieldsOf(current.typeKey)) {
       const value = readValue(f);
-      if (Array.isArray(value) ? value.length : String(value).trim()) payload[f.key] = value;
+      const filled = Array.isArray(value) ? value.length
+        : typeof value === 'object' ? Object.keys(value).length
+          : String(value).trim();
+      if (filled) payload[f.key] = value;
     }
     return payload;
   }

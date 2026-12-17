@@ -10,16 +10,17 @@ in, so points marked *(not verified)* should be checked before relying on them.
 | Use | Standard | Recommendation |
 |---|---|---|
 | Models | **STAC Machine Learning Model (MLM) extension** | Align with it: closest match to our model fields. Map our drop-downs to its values now; add a STAC export later. |
-| Datasets | **OGC TrainingDML-AI** | Preferred target for dataset records — geospatial, OGC, has a JSON encoding. Export later. |
+| Datasets | **ISO 19115** (+ ISO 19157) | **Done:** dataset fields follow ISO 19115, and every dataset is exported as ISO 19139 XML for geoportals and catalogues. |
+| Datasets | **OGC TrainingDML-AI** | Next target for dataset records — builds on ISO 19115 and adds training-data specifics (labels, tasks). Export later. |
 | Datasets | **Croissant** (MLCommons) | Watch; consider an export if users want ML-tooling interoperability. Still under development. |
 | Catalogue | **OGC API – Records** | Not now — needs a server. Revisit if other catalogues want to harvest the registry. |
 | Catalogue | **GeoDCAT-AP** | Not now — relevant only if the registry should be harvested by EU data portals. |
 | Licenses | **SPDX identifiers** | Done in this update: the License drop-down uses SPDX ids. |
 
-Nothing here requires changing the registry's own JSON format today. The
-realistic path is: keep our simple, human-friendly fields, keep the
+The realistic path is: keep our simple, human-friendly fields, keep the
 drop-down values mappable to these standards, and add export scripts that
-produce standard records when someone needs them.
+produce standard records when someone needs them. For datasets this has been
+done for ISO 19115 (see below).
 
 ## Models: STAC MLM extension
 
@@ -50,6 +51,70 @@ How our AI task drop-down maps to `mlm:tasks`:
 MLM also lists `instance-segmentation`, `panoptic-segmentation`, `regression`,
 `similarity-search`, `generative`, `image-captioning` and `downscaling`. If
 submitters often pick "Other" for one of these, add it to our drop-down.
+
+## Datasets: ISO 19115
+
+ISO 19115 is the international standard for geographic metadata. INSPIRE
+metadata and the national geoportals of European mapping agencies are built
+on it, so dataset records now follow it:
+
+- The form and detail page group the fields like ISO 19115: Identification,
+  Extent, Spatial reference, Content and quality, Distribution and use,
+  Further information. Each field's guidance names the ISO element it fills.
+- Fields added for ISO 19115: role of the organisation, contact e-mail, topic
+  category, purpose, resource identifier, publication date, bounding box,
+  structured time period, lineage, data quality, access constraints, update
+  frequency, and a link to an existing (authoritative) metadata record.
+- `npm run build-index` writes each dataset as **ISO 19139 XML** — the XML
+  encoding of ISO 19115 that INSPIRE and GeoNetwork use — to
+  `data/iso19139/<id>.xml`. The dataset page links to it.
+- `npm run check-iso` validates those files against the official ISO 19139
+  (2007-04-17) and GML 3.2.1 schemas. All current files validate.
+
+### Field mapping
+
+| Registry field | ISO 19115 element (ISO 19139 path, abbreviated) |
+|---|---|
+| ID | `fileIdentifier` (prefixed); citation identifier if no resource identifier |
+| Dataset name | `citation/CI_Citation/title` |
+| Organisation, Role, Contact e-mail | `pointOfContact/CI_ResponsibleParty` (organisationName, role, electronicMailAddress); also the metadata `contact` |
+| Data type | `spatialRepresentationType` (raster/elevation → grid, vector → vector, text → textTable; none for point clouds) |
+| Topic category | `topicCategory` |
+| Description | `abstract` |
+| Purpose | `purpose` |
+| Resource identifier | `citation/…/identifier/MD_Identifier/code` |
+| Publication date | `citation/…/date` (dateType *publication*) |
+| Spatial coverage | `extent/EX_Extent/description` |
+| Bounding box | `extent/…/EX_GeographicBoundingBox` |
+| Time period | `extent/…/EX_TemporalExtent` (gml:TimePeriod) |
+| Spatial resolution | `spatialResolution` — distance in metres, or equivalent scale; other text (e.g. point density) is not exported |
+| Coordinate reference system | `referenceSystemInfo` (EPSG codes, as http://www.opengis.net/def/crs/EPSG/0/… links) |
+| Source / sensor | `dataQualityInfo/…/LI_Lineage/source/LI_Source/description` |
+| Lineage | `dataQualityInfo/…/LI_Lineage/statement` |
+| Data quality | appended to the lineage statement (see below) |
+| Annotations, Size, More information | `supplementalInformation` |
+| Format | `distributionInfo/…/distributionFormat` |
+| Access link, Existing metadata record | `distributionInfo/…/transferOptions/…/onLine` (plus a link to the registry page) |
+| License | `resourceConstraints/MD_LegalConstraints/useConstraints` + `otherConstraints` (SPDX link) |
+| Access to the data | `resourceConstraints/MD_LegalConstraints/accessConstraints` + `otherConstraints` (INSPIRE *noLimitations* link) |
+| Update frequency | `resourceMaintenance/…/maintenanceAndUpdateFrequency` |
+| Tags | `descriptiveKeywords` |
+| Last updated | `dateStamp` |
+
+### Known gaps
+
+- **INSPIRE conformance** needs more than ISO 19115 validity: at least one
+  GEMET INSPIRE theme keyword, a conformity statement and the resource
+  language. The export is a good starting point for a geoportal, but an
+  agency publishing it under INSPIRE should complete it there.
+- **Data quality** is free text. ISO 19157 expects structured reports (a
+  measure, a method and a result per quality element); mapping free text into
+  those would be guesswork, so it is kept in the lineage statement for now.
+- **Annotations** (labels and classes) have no natural ISO 19115 element.
+  OGC TrainingDML-AI covers them properly and is the logical next step.
+- The export uses **ISO 19139** (the encoding of ISO 19115:2003), because
+  INSPIRE and most European catalogues still use it. GeoNetwork can convert
+  it to the newer ISO 19115-3 encoding.
 
 ## Datasets: OGC TrainingDML-AI and Croissant
 
@@ -83,6 +148,8 @@ what both describe, so an export to either should be straightforward.
 
 ## Suggested next steps
 
+0. Done: dataset records follow ISO 19115 and are exported as ISO 19139 XML.
+
 1. Confirm the AI task mapping above with the team; add MLM task values to the
    drop-down if submitters need them.
 2. When there's demand, write `scripts/export-stac-mlm.mjs` to produce one STAC
@@ -98,3 +165,4 @@ what both describe, so an export to either should be straightforward.
 - Croissant — https://github.com/mlcommons/croissant
 - GeoDCAT-AP — https://github.com/SEMICeu/GeoDCAT-AP
 - SPDX license list — https://spdx.org/licenses/
+- ISO 19139 and GML 3.2.1 XML schemas (mirror of schemas.opengis.net) — https://github.com/highsource/ogc-schemas

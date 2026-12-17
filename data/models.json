@@ -1,5 +1,19 @@
 [
   {
+    "id": "l-bedrock-identification",
+    "modelName": "Bedrock identification",
+    "organisation": "Lantmäteriet",
+    "modelStatus": "Experimental",
+    "aiTask": "Segmentation",
+    "inputSpecification": "Orthophotos 16cm or 40cm, SWEREF99",
+    "outputSpecification": "A mask of bedrock in 16cm",
+    "architecture": "Segformer",
+    "trainingDataOrigin": "Swedish",
+    "primaryPerformanceMetric": "Validation accuracy (95%)",
+    "license": "Not available for external use",
+    "lastUpdated": "2026-11-19T14:43:02.782Z"
+  },
+  {
     "id": "swisstopo-borehole-data-extraction",
     "modelName": "Borehole data extraction",
     "organisation": "swisstopo",
@@ -13,6 +27,18 @@
     "license": "AGPL 3.0",
     "accessLink": "https://github.com/swisstopo/swissgeol-boreholes-dataextraction",
     "lastUpdated": "2026-05-19T05:50:20.000Z"
+  },
+  {
+    "id": "i-building-segmentation",
+    "modelName": "Building-segmentation-ICGC",
+    "organisation": "ICGC",
+    "modelStatus": "Validated",
+    "aiTask": "Semantic segmentation",
+    "inputSpecification": "RGBI-channels from orthophoto with 25 cm resolution and LiDAR nDSM at 1 m resolution resampled to 25cm\nzarr format",
+    "outputSpecification": "The model generates a two-channel logit map per pixel (representing background and building classes) in TIFF format, which is transformed into a geopackage",
+    "architecture": "U-Net",
+    "trainingDataOrigin": "Remote sensing data from different parts of Catalonia collected by the ICGC.",
+    "lastUpdated": "2026-11-19T15:34:06.075Z"
   },
   {
     "id": "model-002",
@@ -59,20 +85,6 @@
     "lastUpdated": "2026-05-19T05:56:59.000Z"
   },
   {
-    "id": "i-object-classification-of-als-lidar-point-clouds",
-    "modelName": "Classification of Airborne LiDAR Point Clouds",
-    "organisation": "ICGC",
-    "modelStatus": "In production",
-    "aiTask": "Point classification",
-    "inputSpecification": "- Required LAS fields: coordinates, intensity, RGB and NIR, ground already classified, since Height Above Ground (HAG) depends on it.\n- Point density: training dataset has at least 10 pts/m² average per tile, with some zones averaging 16 pts/m².\n- Model input size: 80 × 80 m subtiles. The built-in preprocessing step generates them automatically, so .LAS tiles of any size can be used as input.\n- Input vector per point: x, y, z, I, R, G, B, NIR, NDVI, HAG\n- NDVI is computed by the code from NIR/R\n- Height Above Ground(HAG) is computed from classified ground points\n- CRS: ETRS89 / UTM 31N (EPSG:25831)",
-    "outputSpecification": "The output is a .LAS file with one class label per point, attached to the original point coordinates. \nClasses: transmission tower, power line, wind turbine.",
-    "architecture": "PointNet++",
-    "trainingDataOrigin": "〜100km2 Internal dataset + TerLiDAR dataset (https://github.com/marionacaros/terlidar) TerLiDAR is a fully open and annotated airborne LiDAR dataset that covers 51.4 km² of urban and forested areas along the Ter River in Catalonia, Spain. The data were acquired in July 2021 using an ALS system mounted on a georeferenced aircraft operated by ICGC. The dataset comprises 692 million colorized 3D points.",
-    "primaryPerformanceMetric": "tower IoU:79.3, powerlines IoU:94.85, windturbine IoU:97.9",
-    "moreInformation": "The input .LAS tiles are first preprocessed. Height above ground (HAG) is computed from the classified ground points and NDVI from the NIR and red bands. Each tile is then split into 80 × 80 m subtiles, and coordinates and features are normalised. Each subtile is classified point by point by a PointNet++ network. Inference is uncertainty-based: every point is predicted twice from two random samplings, and points where the two predictions disagree are resampled around the uncertain area and classified again. Finally, the subtile predictions are merged and written back to the original tile as a .LAS file with one class label per point.\n\nAccess link shared under demand.\n\nRelated publications:\nhttps://www.sciencedirect.com/science/article/pii/S2667393226000050?via%3Dihub\nhttps://ieeexplore.ieee.org/abstract/document/10216191",
-    "lastUpdated": "2026-11-19T13:45:53.551Z"
-  },
-  {
     "id": "swisstopo-classification-of-lithological-properties",
     "modelName": "Classification of lithological properties",
     "organisation": "swisstopo",
@@ -87,6 +99,19 @@
     "lastUpdated": "2026-05-19T05:54:16.000Z"
   },
   {
+    "id": "k-digitizing-historical-map",
+    "modelName": "Digitalisation of Historical Cartographic Data",
+    "organisation": "KDS",
+    "modelStatus": "Experimental",
+    "aiTask": "find symbols in old maps in order to make it digital",
+    "inputSpecification": "raster",
+    "outputSpecification": "points",
+    "architecture": "YOLO",
+    "trainingDataOrigin": "old danish maps (KDS)",
+    "accessLink": "https://github.com/rasmuspjohansson/danish-historical-map-yolo",
+    "lastUpdated": "2026-11-19T15:18:15.493Z"
+  },
+  {
     "id": "i-flair-hub-land-cover-aerial",
     "modelName": "FLAIR-HUB land-cover from aerial imagery models",
     "organisation": "IGN-F",
@@ -99,8 +124,8 @@
     "primaryPerformanceMetric": "77.5 O.A. ; 64.1 mIoU",
     "license": "Etalab 2.0",
     "accessLink": "https://huggingface.co/collections/IGNF/flair-hub-models-land-cover-lc",
-    "moreInformation": "Project page : https://ignf.github.io/FLAIR/ \nPublication : https://www.sciencedirect.com/science/article/pii/S0924271626001899\nAssociated code : https://github.com/IGNF/FLAIR-HUB/",
-    "lastUpdated": "2026-04-29T09:41:13.000Z"
+    "moreInformation": "Project page : https://ignf.github.io/FLAIR/ \nPublication : https://www.sciencedirect.com/science/article/pii/S0924271626001899\nAssociated code : https://github.com/IGNF/FLAIR-HUB/\nContact : flair@ign.fr",
+    "lastUpdated": "2026-11-24T07:05:57.004Z"
   },
   {
     "id": "swisstopo-pdf-page-classification",
@@ -130,23 +155,8 @@
     "primaryPerformanceMetric": "Precision > 85% (less for some classes)",
     "license": "Not public available",
     "accessLink": "N/A",
-    "moreInformation": "Geo Expertise Centre of Kadaster Nederland",
-    "lastUpdated": "2026-11-19T14:21:13.661Z"
-  },
-  {
-    "id": "kds-iter-79-resnet34-permeable-surfaces",
-    "modelName": "iter_79_resnet34_permeable_surfaces",
-    "organisation": "KDS",
-    "modelStatus": "Produktion",
-    "aiTask": "Semantic segmentation",
-    "inputSpecification": "The model was trained on 10 cm resolution multi-channel imagery, including DSM and DTM data, RGB-NIR orthophotos, and RGB-NIR oblique images (LOD). \nAll 10 available channels were used.",
-    "outputSpecification": "resolution and size is the same as input\ngives logits for each class \nclasses are: asphalt, paving_stones, gravel, unpaved, green_roof, greenhouse,  concrete_surface, cobblestones",
-    "architecture": "backbone resnet34 ,  Decoder Unet",
-    "trainingDataOrigin": "KDS spring ortofoto ,  oblique images (LOD) lidar based DSM DTM",
-    "primaryPerformanceMetric": "97.1% validationaccuracy",
-    "accessLink": "https://huggingface.co/rasmuspjohansson/KDS_Permeable_surfaces/blob/main/iter_79_99.pth",
-    "moreInformation": "Used for the production of https://dataforsyningen.dk/labs/2259\ncontact rasmus at KDS for acess to hugginface model",
-    "lastUpdated": "2026-11-19T13:53:42.513Z"
+    "moreInformation": "Geo Expertise Centre of Kadaster Nederland\ngec@kadaster.nl",
+    "lastUpdated": "2026-11-19T14:46:16.686Z"
   },
   {
     "id": "k-kds-spt-laz-classifier",
@@ -162,6 +172,14 @@
     "accessLink": "https://huggingface.co/Danish-Agency-for-Cimate-Data/KDS_spt_laz/tree/main",
     "moreInformation": "Trained on a \"toy dataset\" consisting of 4 km2 of copenhagen data\nA larger more diverse and better labeled dataset is under production\ncontact Rasmus at KDS for more information and acess to model",
     "lastUpdated": "2026-11-19T13:56:49.658Z"
+  },
+  {
+    "id": "b-land-cover-classification-model-lbm-de",
+    "modelName": "Land cover classification model (LBM-DE)",
+    "organisation": "BKG",
+    "modelStatus": "Validated",
+    "aiTask": "Semantic segmentation",
+    "lastUpdated": "2026-11-19T14:39:03.040Z"
   },
   {
     "id": "swisstopo-large-rock-detection-from-aerial-imagery",
@@ -193,6 +211,22 @@
     "accessLink": "N/A",
     "moreInformation": "Published documentation: https://www.geoinformation.ch/de/projektseite-llm\nInternal final report available on request.",
     "lastUpdated": "2026-05-19T05:58:56.000Z"
+  },
+  {
+    "id": "i-maestro-naip",
+    "modelName": "MAESTRO -  S2-NAIP-urban",
+    "organisation": "IGN-F",
+    "modelStatus": "In Production",
+    "aiTask": "Pre-trained EO semantic segmentation backbone",
+    "inputSpecification": "This model is pre-trained on S2-NAIP urban, an urban subset of S2-NAIP derived by intersecting the S2-NAIP footprints with the urban set defined in Zooming-in zooming-out.\n\nThe resulting subset contains 167,397 tiles of size 640 m × 640 m, covering a total area of 68,565 km2 across the continental United States.\n\nWe retain three distinct modalities:\n\nAerial NAIP imagery RGB + NIR (1.25 m)\nSentinel-1 time series (mixed ascending and descending orbits)\nSentinel-2 time series",
+    "outputSpecification": "Same as input for best results.",
+    "architecture": "Masked Auto-Encoder (MAE)",
+    "trainingDataOrigin": "allenAI",
+    "primaryPerformanceMetric": "-",
+    "license": "Etalab 2.0",
+    "accessLink": "https://huggingface.co/IGNF/MAESTRO_S2-NAIP-urban_base",
+    "moreInformation": "Code repo : https://github.com/IGNF/MAESTRO\narXiv : https://arxiv.org/abs/2508.10894\nContact : flair@ign.fr",
+    "lastUpdated": "2026-11-19T14:41:17.479Z"
   },
   {
     "id": "i-maestro",
@@ -271,6 +305,20 @@
     "lastUpdated": "2026-06-22T07:57:59.000Z"
   },
   {
+    "id": "i-object-classification-of-als-lidar-point-clouds",
+    "modelName": "Power Lines and Wind Turbines Classification of Airborne LiDAR Point Clouds",
+    "organisation": "ICGC",
+    "modelStatus": "In production",
+    "aiTask": "Point classification",
+    "inputSpecification": "- Required LAS fields: coordinates, intensity, RGB and NIR, ground already classified, since Height Above Ground (HAG) depends on it.\n- Point density: training dataset has at least 10 pts/m² average per tile, with some zones averaging 16 pts/m².\n- Model input size: 80 × 80 m subtiles. The built-in preprocessing step generates them automatically, so .LAS tiles of any size can be used as input.\n- Input vector per point: x, y, z, I, R, G, B, NIR, NDVI, HAG\n- NDVI is computed by the code from NIR/R\n- Height Above Ground(HAG) is computed from classified ground points\n- CRS: ETRS89 / UTM 31N (EPSG:25831)",
+    "outputSpecification": "The output is a .LAS file with one class label per point, attached to the original point coordinates. \nClasses: transmission tower, power line, wind turbine.",
+    "architecture": "PointNet++",
+    "trainingDataOrigin": "〜100km2 Internal dataset + TerLiDAR dataset (https://github.com/marionacaros/terlidar) TerLiDAR is a fully open and annotated airborne LiDAR dataset that covers 51.4 km² of urban and forested areas along the Ter River in Catalonia, Spain. The data were acquired in July 2021 using an ALS system mounted on a georeferenced aircraft operated by ICGC. The dataset comprises 692 million colorized 3D points.",
+    "primaryPerformanceMetric": "tower IoU:79.3, powerlines IoU:94.85, windturbine IoU:97.9",
+    "moreInformation": "The input .LAS tiles are first preprocessed. Height above ground (HAG) is computed from the classified ground points and NDVI from the NIR and red bands. Each tile is then split into 80 × 80 m subtiles, and coordinates and features are normalised. Each subtile is classified point by point by a PointNet++ network. Inference is uncertainty-based: every point is predicted twice from two random samplings, and points where the two predictions disagree are resampled around the uncertain area and classified again. Finally, the subtile predictions are merged and written back to the original tile as a .LAS file with one class label per point.\n\nAccess link shared under demand. \nContact: mariona.caros@icgc.cat\n\nRelated publications:\nhttps://www.sciencedirect.com/science/article/pii/S2667393226000050?via%3Dihub\nhttps://ieeexplore.ieee.org/abstract/document/10216191",
+    "lastUpdated": "2026-11-19T15:44:38.761Z"
+  },
+  {
     "id": "model-003",
     "modelName": "Road detection model",
     "organisation": "Lantmäteriet",
@@ -303,6 +351,37 @@
     "lastUpdated": "2026-05-18T09:11:43.000Z"
   },
   {
+    "id": "e-segmentation-model-buildings-roads-watercources",
+    "modelName": "Segmentation model (Buildings, roads, watercources)",
+    "organisation": "Estonian Land and Spatial Development Board",
+    "modelStatus": "Experimental (in development)",
+    "aiTask": "Semantic segmentation",
+    "inputSpecification": "Current state is 12 bands TIFF raster with GSD 10cm:\n- RGBN orthophoto\n- RGB true-orthophoto\n- nDSM (derived from LiDAR)\n- Hillshade (derived from LiDAR)\n- Intensity (derived from LiDAR)\n- Openness (derived from LiDAR)\n- Classes (derived from LiDAR pointcloud classification)\n\nModel is in development, input bands may change",
+    "outputSpecification": "4 band TIFF raster with GSD 10cm:\n- buildings\n- roads\n- watercources\n- other",
+    "architecture": "Visual transformer or latest Visual Language models are considered to be used",
+    "trainingDataOrigin": "Estonian orthophotos and elevation data from 2025. Labels created internally based on reviewed Topographic Database data",
+    "primaryPerformanceMetric": "Not avaliable yet",
+    "license": "Not for public use",
+    "accessLink": "N/A",
+    "lastUpdated": "2026-11-19T14:49:28.229Z"
+  },
+  {
+    "id": "k-solar-panels",
+    "modelName": "Solar panels",
+    "organisation": "Kadaster Nederland",
+    "modelStatus": "In production",
+    "aiTask": "Semantic segmentation",
+    "inputSpecification": "The model requires orthos png format. Input images must be 1024x1024 pixels. Orthos must be provided as a 3-channel image with 8 - 10 cm resolution.",
+    "outputSpecification": "The model outputs a 1024*1024 binary mask",
+    "architecture": "UNET (TernausNet)",
+    "trainingDataOrigin": "The model has been trained on orthos from different parts of The Netherlands.",
+    "primaryPerformanceMetric": "Precision > 80%",
+    "license": "Not public available",
+    "accessLink": "N/A",
+    "moreInformation": "Geo Expertise Centre of Kadaster Nederland",
+    "lastUpdated": "2026-11-19T14:58:12.317Z"
+  },
+  {
     "id": "estonian-land-and-spatia-solar-panels-detection-with-post-processing-focu",
     "modelName": "Solar panels detection with post-processing focused on ground-mounted panels",
     "organisation": "Estonian Land and Spatial Development Board",
@@ -322,14 +401,29 @@
     "modelStatus": "In production",
     "aiTask": "Semantic segmentation",
     "inputSpecification": "The model requires true orthos in tiff or png format. Input images must be 1024x1024 pixels. Orthos must be provided as a 3-channel image with 8 - 10 cm resolution.",
-    "outputSpecification": "The model outputs a YOLOv26 text file containing one line for every detection containing a class id and ploygon in local (0.0-1.0) coordinates",
+    "outputSpecification": "The model outputs a YOLOv26 text file containing one line for every detection containing a class id and ploygon in local (0.0-1.0) coordinates\n\nClasses that are detected:\n\n- manure_open\n- industrial\n- manure_closed\n- (rain)water storage\n- wastewater_treatment\n- feed_silo\n- thermal_storage\n- horizontal_tank\n- propane_tank\n- pond_basin",
     "architecture": "YOLOv26 (YOLO26m-seg)",
     "trainingDataOrigin": "The model has been trained on true orthos from different parts of The Netherlands.",
     "primaryPerformanceMetric": "Precision > 90% (less for some classes)",
     "license": "Not public available",
     "accessLink": "N/A",
     "moreInformation": "Geo Expertise Centre of Kadaster Nederland",
-    "lastUpdated": "2026-11-19T14:20:02.367Z"
+    "lastUpdated": "2026-11-19T14:47:31.199Z"
+  },
+  {
+    "id": "kds-iter-79-resnet34-permeable-surfaces",
+    "modelName": "surface classification",
+    "organisation": "KDS",
+    "modelStatus": "Produktion",
+    "aiTask": "Semantic segmentation",
+    "inputSpecification": "The model was trained on 10 cm resolution multi-channel imagery, including DSM and DTM data, RGB-NIR orthophotos, and RGB-NIR oblique images (LOD). \nAll 10 available channels were used.",
+    "outputSpecification": "resolution and size is the same as input\ngives logits for each class \nclasses are: asphalt, paving_stones, gravel, unpaved, green_roof, greenhouse,  concrete_surface, cobblestones",
+    "architecture": "backbone resnet34 ,  Decoder Unet",
+    "trainingDataOrigin": "KDS spring ortofoto ,  oblique images (LOD) lidar based DSM DTM",
+    "primaryPerformanceMetric": "97.1% validationaccuracy",
+    "accessLink": "https://huggingface.co/rasmuspjohansson/KDS_Permeable_surfaces/blob/main/iter_79_99.pth",
+    "moreInformation": "Used for the production of https://dataforsyningen.dk/labs/2259\ncontact rasmus at KDS for acess to hugginface model",
+    "lastUpdated": "2026-11-19T15:00:51.936Z"
   },
   {
     "id": "k-train-1km2benchmark-iter-71-effnet-L",

@@ -145,6 +145,9 @@
 
   async function controlHtml(f, id) {
     const placeholder = f.placeholder ? ` placeholder="${U.esc(f.placeholder)}"` : '';
+    // Drop-downs can't have a placeholder, so their empty option carries the
+    // example instead (shown grayed out, like the text fields' placeholders).
+    const emptyOption = `<option value="">Select…${f.selectExample ? ` (e.g. ${U.esc(f.selectExample)})` : ''}</option>`;
 
     switch (f.input) {
       case 'id':
@@ -156,13 +159,13 @@
       case 'select':
         return `
           <select id="${id}" name="${f.key}">
-            <option value="">Select…</option>
+            ${emptyOption}
             ${optionTags(await optionsFor(f))}
           </select>`;
       case 'select-other':
         return `
           <select id="${id}" data-choice-for="${f.key}">
-            <option value="">Select…</option>
+            ${emptyOption}
             ${optionTags(await optionsFor(f))}
             <option value="${OTHER}">Other…</option>
           </select>

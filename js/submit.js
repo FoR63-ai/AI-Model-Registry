@@ -24,11 +24,74 @@
     errors: document.getElementById('submitErrors'),
     openIssue: document.getElementById('openIssue'),
     title: document.getElementById('submitTitle'),
-    requiredNote: document.getElementById('requiredNote')
+    requiredNote: document.getElementById('requiredNote'),
+    draftNote: document.getElementById('draftNote'),
+    clear: document.getElementById('clearSubmit')
   };
 
   // What the form is currently editing.
-  let current = { typeKey: 'model', mode: 'add', existingIds: [], datasetIds: [] };
+  let current = { typeKey: 'model', mode: 'add', record: null, baseline: '', existingIds: [], datasetIds: [] };
+
+  // ---------------------------------------------------------------------------
+  // Drafts: what's typed survives closing the form (clicking outside it,
+  // Close, Escape) and reloading the page. One draft per record type for new
+  // submissions, and one per record being edited, kept in this browser only.
+  // A draft is removed when the submission is opened on GitHub or the form is
+  // cleared.
+  // ---------------------------------------------------------------------------
+  const DRAFT_PREFIX = 'registry-draft:';
+  const memoryDrafts = {}; // used if the browser blocks localStorage
+
+  function draftKey() {
+    return `${DRAFT_PREFIX}${current.typeKey}:${current.mode === 'update' ? current.record.id : 'new'}`;
+  }
+
+  function readDraft() {
+    const key = draftKey();
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return memoryDrafts[key] || null;
+    }
+  }
+
+  function removeDraft() {
+    const key = draftKey();
+    try { localStorage.removeItem(key); } catch { /* storage unavailable */ }
+    delete memoryDrafts[key];
+  }
+
+  // Save the form as a draft, or drop the draft if there's nothing to keep
+  // (an empty new form, or an edit with no changes).
+  function rememberDraft() {
+    const payload = getPayload();
+    const idInput = els.fields.querySelector('[name="id"]');
+    const idManual = idInput?.dataset.manual === 'true';
+    const unchanged = current.mode === 'update'
+      ? JSON.stringify(payload) === current.baseline
+      : Object.keys(payload).every((k) => k === 'id' && !idManual);
+
+    if (unchanged) {
+      removeDraft();
+      return;
+    }
+
+    const draft = { values: payload, idManual };
+    try {
+      localStorage.setItem(draftKey(), JSON.stringify(draft));
+    } catch {
+      memoryDrafts[draftKey()] = draft;
+    }
+  }
+
+  function showDraftNote(show) {
+    els.draftNote.hidden = !show;
+    els.draftNote.textContent = !show ? ''
+      : current.mode === 'update'
+        ? 'Your unsaved changes were restored. Use “Reset changes” to discard them.'
+        : 'Your unsaved draft was restored. Use “Clear all” to start over.';
+  }
 
   // ---------------------------------------------------------------------------
   // Guidance text for the (i) buttons, read from metadata-guidance.html so it
@@ -298,12 +361,15 @@
     current = {
       typeKey: type.key,
       mode: isEdit ? 'update' : 'add',
+      record: record || null,
+      baseline: '',
       existingIds: own.map((r) => r.id),
       datasetIds: datasets.map((r) => r.id)
     };
 
     els.title.textContent = isEdit ? `Edit ${noun} JSON` : `Create a new ${noun} JSON`;
     els.openIssue.textContent = isEdit ? 'Save changes' : `Submit ${noun}`;
+    els.clear.textContent = isEdit ? 'Reset changes' : 'Clear all';
     const required = type.fields.filter((f) => f.required).map((f) => `<strong>${U.esc(f.label)}</strong>`);
     els.requiredNote.innerHTML = `Required fields: ${required.slice(0, -1).join(', ')}${required.length > 1 ? ' and ' : ''}${required.slice(-1)}.`;
 
@@ -318,6 +384,16 @@
     } else {
       idHint.textContent = 'Generated from the organisation and name — you can type your own instead.';
     }
+    current.baseline = JSON.stringify(getPayload());
+
+    const draft = readDraft();
+    if (draft) {
+      for (const f of fieldsOf(type.key)) {
+        if (!(isEdit && f.key === 'id')) setValue(f, draft.values[f.key]);
+      }
+      if (!isEdit) idInput.dataset.manual = draft.idManual ? 'true' : 'false';
+    }
+    showDraftNote(Boolean(draft));
 
     if (!els.modal.open) els.modal.showModal();
     els.modal.querySelector('.modal-card').scrollTop = 0;
@@ -349,6 +425,7 @@
   els.form?.addEventListener('input', (e) => {
     if (e.target.name === 'id') e.target.dataset.manual = e.target.value ? 'true' : 'false';
     updateSubmitLink();
+    rememberDraft();
   });
 
   els.form?.addEventListener('change', (e) => {
@@ -359,6 +436,7 @@
       if (!other.hidden) other.focus();
     }
     updateSubmitLink();
+    rememberDraft();
   });
 
   els.form?.addEventListener('click', async (e) => {
@@ -366,6 +444,7 @@
     if (tag) {
       tag.setAttribute('aria-pressed', String(tag.getAttribute('aria-pressed') !== 'true'));
       updateSubmitLink();
+      rememberDraft();
       return;
     }
 
@@ -390,8 +469,32 @@
     }
     // The link opens the GitHub issue in a new tab (target="_blank"), so
     // closing the modal here doesn't interrupt that — no more needing to
-    // scroll up and click Close after submitting or saving.
+    // scroll up and click Close after submitting or saving. The draft has
+    // done its job once the issue is open.
+    removeDraft();
     closeModal();
+  });
+
+  // "Clear all" empties a new submission; in edit mode the same button reads
+  // "Reset changes" and restores the record's saved values.
+  els.clear?.addEventListener('click', () => {
+    const isEdit = current.mode === 'update';
+    const question = isEdit
+      ? 'Discard your changes and go back to the saved version of this record?'
+      : 'Clear all fields and start over?';
+    if (!confirm(question)) return;
+
+    for (const f of fieldsOf(current.typeKey)) {
+      if (isEdit && f.key === 'id') continue;
+      setValue(f, isEdit ? current.record[f.key] : undefined);
+    }
+    const idInput = els.fields.querySelector('[name="id"]');
+    if (idInput && !isEdit) idInput.dataset.manual = 'false';
+
+    removeDraft();
+    showDraftNote(false);
+    updateSubmitLink();
+    els.modal.querySelector('.modal-card').scrollTop = 0;
   });
 
   // Public API: app.js opens the edit form for index.html?edit=<id>&type=…

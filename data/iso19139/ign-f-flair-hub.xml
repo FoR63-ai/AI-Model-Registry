@@ -130,7 +130,7 @@
         </gmd:EX_Extent>
       </gmd:extent>
       <gmd:supplementalInformation>
-        <gco:CharacterString>Annotations: Land-cover labels in a 15-class nomenclature
+        <gco:CharacterString>Annotations and quality: Land-cover labels in a 15-class nomenclature
 
 Size: 241,100 tiles of 102.4 × 102.4 m (512 × 512 px at 0.2 m)
 
@@ -177,13 +177,9 @@ Code: https://github.com/IGNF/FLAIR-HUB/</gco:CharacterString>
       </gmd:scope>
       <gmd:lineage>
         <gmd:LI_Lineage>
-          <gmd:source>
-            <gmd:LI_Source>
-              <gmd:description>
-                <gco:CharacterString>IGN-F aerial orthophotos (RGB + NIR); SPOT 6–7; Sentinel-1; Sentinel-2</gco:CharacterString>
-              </gmd:description>
-            </gmd:LI_Source>
-          </gmd:source>
+          <gmd:statement>
+            <gco:CharacterString>IGN-F aerial orthophotos (RGB + NIR); SPOT 6–7; Sentinel-1; Sentinel-2</gco:CharacterString>
+          </gmd:statement>
         </gmd:LI_Lineage>
       </gmd:lineage>
     </gmd:DQ_DataQuality>

@@ -17,7 +17,6 @@ const NS = {
 };
 const SCHEMA_LOCATION = 'http://www.isotc211.org/2005/gmd http://schemas.opengis.net/csw/2.0.2/profiles/apiso/1.0.0/apiso.xsd';
 const CODELISTS = 'http://standards.iso.org/iso/19139/resources/gmxCodelists.xml';
-const INSPIRE_NO_LIMITATIONS = 'http://inspire.ec.europa.eu/metadata-codelist/LimitationsOnPublicAccess/noLimitations';
 
 // SPDX licence ids get a link to their SPDX page.
 const SPDX = {
@@ -142,10 +141,8 @@ function indent(xml) {
 export function datasetToIso19139(record, schema, options = {}) {
   const r = record;
   const id = r.id;
-  const role = isoCode(schema, 'responsibleRole', r.responsibleRole) || 'pointOfContact';
   const topic = isoCode(schema, 'topicCategory', r.topicCategory);
   const representation = schema.ISO_CODES.spatialRepresentationType[r.dataType];
-  const frequency = isoCode(schema, 'updateFrequency', r.updateFrequency);
   const resolution = parseResolution(r.resolution);
   const epsg = parseEpsgCodes(r.crs);
   const stamp = r.lastUpdated && !Number.isNaN(Date.parse(r.lastUpdated))
@@ -155,15 +152,10 @@ export function datasetToIso19139(record, schema, options = {}) {
 
   // Free-text fields without a dedicated ISO 19115 element.
   const supplemental = [
-    has(r.annotations) && `Annotations: ${r.annotations}`,
+    has(r.annotations) && `Annotations and quality: ${r.annotations}`,
     has(r.size) && `Size: ${r.size}`,
     has(r.dataType) && `Data type: ${r.dataType}`,
     has(r.moreInformation) && r.moreInformation
-  ].filter(Boolean).join('\n\n');
-
-  const lineage = [
-    has(r.lineage) && r.lineage,
-    has(r.dataQuality) && `Data quality: ${r.dataQuality}`
   ].filter(Boolean).join('\n\n');
 
   const keywords = [...(r.tags || [])];
@@ -175,7 +167,7 @@ export function datasetToIso19139(record, schema, options = {}) {
         el('gmd:date', el('gco:Date', esc(r.publicationDate))),
         el('gmd:dateType', code('CI_DateTypeCode', 'publication'))))
       : nil('gmd:date'),
-    el('gmd:identifier', el('gmd:MD_Identifier', el('gmd:code', has(r.identifier) ? text(r.identifier) : text(id)))));
+    el('gmd:identifier', el('gmd:MD_Identifier', el('gmd:code', text(id)))));
 
   const extent = (has(r.spatialCoverage) || r.boundingBox || r.temporalExtent) && el('gmd:extent',
     el('gmd:EX_Extent',
@@ -196,17 +188,11 @@ export function datasetToIso19139(record, schema, options = {}) {
   const identification = el('gmd:MD_DataIdentification',
     el('gmd:citation', citation),
     el('gmd:abstract', text(r.description)),
-    has(r.purpose) && el('gmd:purpose', text(r.purpose)),
-    el('gmd:pointOfContact', responsibleParty(r, role)),
-    frequency && el('gmd:resourceMaintenance',
-      el('gmd:MD_MaintenanceInformation',
-        el('gmd:maintenanceAndUpdateFrequency', code('MD_MaintenanceFrequencyCode', frequency)))),
+    el('gmd:pointOfContact', responsibleParty(r, 'pointOfContact')),
     keywords.length && el('gmd:descriptiveKeywords',
       el('gmd:MD_Keywords',
         keywords.map((k) => el('gmd:keyword', text(k))),
         el('gmd:type', code('MD_KeywordTypeCode', 'theme')))),
-    has(r.accessConstraints) && legalConstraints('accessConstraints', r.accessConstraints,
-      r.accessConstraints === 'No limitations' ? INSPIRE_NO_LIMITATIONS : null),
     has(r.license) && legalConstraints('useConstraints', r.license,
       SPDX[r.license] ? `https://spdx.org/licenses/${SPDX[r.license]}.html` : null),
     representation && el('gmd:spatialRepresentationType', el('gmd:MD_SpatialRepresentationTypeCode',
@@ -235,12 +221,12 @@ export function datasetToIso19139(record, schema, options = {}) {
         el('gmd:distributionFormat', el('gmd:MD_Format', el('gmd:name', text(name)), nil('gmd:version')))),
       links.length && el('gmd:transferOptions', el('gmd:MD_DigitalTransferOptions', links))));
 
-  const quality = (lineage || has(r.source)) && el('gmd:dataQualityInfo',
+  // "Source and processing" is the lineage statement.
+  const quality = has(r.source) && el('gmd:dataQualityInfo',
     el('gmd:DQ_DataQuality',
       el('gmd:scope', el('gmd:DQ_Scope', el('gmd:level', code('MD_ScopeCode', 'dataset')))),
       el('gmd:lineage', el('gmd:LI_Lineage',
-        lineage && el('gmd:statement', text(lineage)),
-        has(r.source) && el('gmd:source', el('gmd:LI_Source', el('gmd:description', text(r.source))))))));
+        el('gmd:statement', text(r.source))))));
 
   const metadata = el('gmd:MD_Metadata', {
     'xmlns:gmd': NS.gmd,

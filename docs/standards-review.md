@@ -58,13 +58,18 @@ ISO 19115 is the international standard for geographic metadata. INSPIRE
 metadata and the national geoportals of European mapping agencies are built
 on it, so dataset records now follow it:
 
-- The form and detail page group the fields like ISO 19115: Identification,
-  Extent, Spatial reference, Content and quality, Distribution and use,
-  Further information. Each field's guidance names the ISO element it fills.
-- Fields added for ISO 19115: role of the organisation, contact e-mail, topic
-  category, purpose, resource identifier, publication date, bounding box,
-  structured time period, lineage, data quality, access constraints, update
-  frequency, and a link to an existing (authoritative) metadata record.
+- The form and detail page group the fields in five sections: Identification,
+  Coverage, Content, Access, Further information. Each field's guidance names
+  the ISO element it fills.
+- Fields added for ISO 19115: contact e-mail, topic category, publication
+  date, bounding box, structured time period, and a link to an existing
+  (authoritative) metadata record. "Source" became "Source and processing"
+  (the ISO lineage) and "Annotations" became "Annotations and quality".
+- The list is kept short on purpose: optional ISO elements that would rarely
+  be filled in for training data (role, purpose, separate identifier, access
+  constraints, update frequency, separate lineage and data quality fields)
+  were left out after a first version had them. The export fills the role
+  with *pointOfContact* and the identifier with the registry ID.
 - `npm run build-index` writes each dataset as **ISO 19139 XML** — the XML
   encoding of ISO 19115 that INSPIRE and GeoNetwork use — to
   `data/iso19139/<id>.xml`. The dataset page links to it.
@@ -75,29 +80,23 @@ on it, so dataset records now follow it:
 
 | Registry field | ISO 19115 element (ISO 19139 path, abbreviated) |
 |---|---|
-| ID | `fileIdentifier` (prefixed); citation identifier if no resource identifier |
+| ID | `fileIdentifier` (prefixed) and citation identifier |
 | Dataset name | `citation/CI_Citation/title` |
-| Organisation, Role, Contact e-mail | `pointOfContact/CI_ResponsibleParty` (organisationName, role, electronicMailAddress); also the metadata `contact` |
+| Organisation, Contact e-mail | `pointOfContact/CI_ResponsibleParty` (organisationName, electronicMailAddress, role *pointOfContact*); also the metadata `contact` |
 | Data type | `spatialRepresentationType` (raster/elevation → grid, vector → vector, text → textTable; none for point clouds) |
 | Topic category | `topicCategory` |
 | Description | `abstract` |
-| Purpose | `purpose` |
-| Resource identifier | `citation/…/identifier/MD_Identifier/code` |
 | Publication date | `citation/…/date` (dateType *publication*) |
 | Spatial coverage | `extent/EX_Extent/description` |
 | Bounding box | `extent/…/EX_GeographicBoundingBox` |
 | Time period | `extent/…/EX_TemporalExtent` (gml:TimePeriod) |
 | Spatial resolution | `spatialResolution` — distance in metres, or equivalent scale; other text (e.g. point density) is not exported |
 | Coordinate reference system | `referenceSystemInfo` (EPSG codes, as http://www.opengis.net/def/crs/EPSG/0/… links) |
-| Source / sensor | `dataQualityInfo/…/LI_Lineage/source/LI_Source/description` |
-| Lineage | `dataQualityInfo/…/LI_Lineage/statement` |
-| Data quality | appended to the lineage statement (see below) |
-| Annotations, Size, More information | `supplementalInformation` |
+| Source and processing | `dataQualityInfo/…/LI_Lineage/statement` |
+| Annotations and quality, Size, More information | `supplementalInformation` |
 | Format | `distributionInfo/…/distributionFormat` |
 | Access link, Existing metadata record | `distributionInfo/…/transferOptions/…/onLine` (plus a link to the registry page) |
 | License | `resourceConstraints/MD_LegalConstraints/useConstraints` + `otherConstraints` (SPDX link) |
-| Access to the data | `resourceConstraints/MD_LegalConstraints/accessConstraints` + `otherConstraints` (INSPIRE *noLimitations* link) |
-| Update frequency | `resourceMaintenance/…/maintenanceAndUpdateFrequency` |
 | Tags | `descriptiveKeywords` |
 | Last updated | `dateStamp` |
 
@@ -107,9 +106,12 @@ on it, so dataset records now follow it:
   GEMET INSPIRE theme keyword, a conformity statement and the resource
   language. The export is a good starting point for a geoportal, but an
   agency publishing it under INSPIRE should complete it there.
-- **Data quality** is free text. ISO 19157 expects structured reports (a
-  measure, a method and a result per quality element); mapping free text into
-  those would be guesswork, so it is kept in the lineage statement for now.
+- **Data quality** is part of the free-text "Annotations and quality" field.
+  ISO 19157 expects structured reports (a measure, a method and a result per
+  quality element); mapping free text into those would be guesswork.
+- **Access constraints** (INSPIRE "limitations on public access") are not
+  collected; the access link and license cover this for users. Add them in
+  the geoportal if publishing under INSPIRE.
 - **Annotations** (labels and classes) have no natural ISO 19115 element.
   OGC TrainingDML-AI covers them properly and is the logical next step.
 - The export uses **ISO 19139** (the encoding of ISO 19115:2003), because

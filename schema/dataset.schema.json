@@ -25,23 +25,6 @@
       "description": "Organisation (ISO 19115: Responsible party: organisation name)",
       "type": "string"
     },
-    "responsibleRole": {
-      "description": "Role of the organisation (ISO 19115: Responsible party: role)",
-      "type": "string",
-      "enum": [
-        "Owner",
-        "Custodian",
-        "Originator",
-        "Publisher",
-        "Distributor",
-        "Resource provider",
-        "Point of contact",
-        "Principal investigator",
-        "Processor",
-        "Author",
-        "User"
-      ]
-    },
     "contactEmail": {
       "description": "Contact e-mail (ISO 19115: Responsible party: e-mail address)",
       "type": "string",
@@ -84,22 +67,14 @@
         "Intelligence, military"
       ]
     },
-    "description": {
-      "description": "Description (ISO 19115: Abstract)",
-      "type": "string"
-    },
-    "purpose": {
-      "description": "Purpose (ISO 19115: Purpose)",
-      "type": "string"
-    },
-    "identifier": {
-      "description": "Resource identifier (ISO 19115: Citation identifier)",
-      "type": "string"
-    },
     "publicationDate": {
       "description": "Publication date (ISO 19115: Citation date (publication))",
       "type": "string",
       "pattern": "^\\d{4}(-\\d{2}(-\\d{2})?)?$"
+    },
+    "description": {
+      "description": "Description (ISO 19115: Abstract)",
+      "type": "string"
     },
     "spatialCoverage": {
       "description": "Spatial coverage (ISO 19115: Extent description)",
@@ -165,19 +140,11 @@
       "type": "string"
     },
     "source": {
-      "description": "Source / sensor (ISO 19115: Lineage: source)",
-      "type": "string"
-    },
-    "lineage": {
-      "description": "Lineage (ISO 19115: Lineage: statement)",
+      "description": "Source and processing (ISO 19115: Lineage)",
       "type": "string"
     },
     "annotations": {
-      "description": "Annotations (ISO 19115: Supplemental information)",
-      "type": "string"
-    },
-    "dataQuality": {
-      "description": "Data quality (ISO 19115: Data quality (ISO 19157))",
+      "description": "Annotations and quality (ISO 19115: Supplemental information)",
       "type": "string"
     },
     "size": {
@@ -212,34 +179,6 @@
         "CC0-1.0",
         "Etalab-2.0",
         "Not available for external use"
-      ]
-    },
-    "accessConstraints": {
-      "description": "Access to the data (ISO 19115: Access constraints (limitations on public access))",
-      "type": "string",
-      "enum": [
-        "No limitations",
-        "Registration required",
-        "On request",
-        "Restricted"
-      ]
-    },
-    "updateFrequency": {
-      "description": "Update frequency (ISO 19115: Maintenance and update frequency)",
-      "type": "string",
-      "enum": [
-        "Not planned",
-        "As needed",
-        "Irregular",
-        "Continual",
-        "Daily",
-        "Weekly",
-        "Fortnightly",
-        "Monthly",
-        "Quarterly",
-        "Biannually",
-        "Annually",
-        "Unknown"
       ]
     },
     "metadataRecord": {

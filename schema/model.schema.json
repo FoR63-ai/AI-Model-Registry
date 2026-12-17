@@ -1,38 +1,135 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Generated from js/schema.js by scripts/build-index.mjs — do not edit by hand.",
+  "title": "Model record",
   "type": "object",
   "required": [
     "id",
     "modelName",
     "organisation",
-    "modelStatus",
-    "aiTask",
-    "inputSpecification",
-    "outputSpecification",
-    "architecture",
-    "trainingDataOrigin",
-    "primaryPerformanceMetric",
-    "license",
-    "accessLink",
-    "moreInformation"
+    "aiTask"
   ],
   "properties": {
-    "id": { "type": "string" },
-    "modelName": { "type": "string" },
-    "organisation": { "type": "string" },
-    "modelStatus": { "type": "string" },
-    "aiTask": { "type": "string" },
-    "inputSpecification": { "type": "string" },
-    "outputSpecification": { "type": "string" },
-    "architecture": { "type": "string" },
-    "trainingDataOrigin": { "type": "string" },
-    "primaryPerformanceMetric": { "type": "string" },
-    "license": { "type": "string" },
-    "accessLink": { "type": "string" },
-    "moreInformation": { "type": "string" },
-    "lastUpdated": {
+    "id": {
+      "description": "ID",
       "type": "string",
-      "description": "Set automatically by the approval workflow on every add/update; not submitter-provided."
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "modelName": {
+      "description": "Model name",
+      "type": "string"
+    },
+    "organisation": {
+      "description": "Organisation",
+      "type": "string"
+    },
+    "modelStatus": {
+      "description": "Model status",
+      "type": "string",
+      "enum": [
+        "Concept",
+        "Experimental",
+        "Validated",
+        "Production-ready",
+        "In production",
+        "Deprecated"
+      ]
+    },
+    "aiTask": {
+      "description": "AI task",
+      "type": "string",
+      "examples": [
+        "Image classification",
+        "Semantic segmentation",
+        "Object detection",
+        "Change detection",
+        "Super-resolution",
+        "Point cloud classification",
+        "Point cloud segmentation",
+        "Document understanding"
+      ]
+    },
+    "inputSpecification": {
+      "description": "Input specification",
+      "type": "string"
+    },
+    "outputSpecification": {
+      "description": "Output specification",
+      "type": "string"
+    },
+    "architecture": {
+      "description": "Architecture",
+      "type": "string"
+    },
+    "trainingDataOrigin": {
+      "description": "Training data origin",
+      "type": "string"
+    },
+    "trainingDatasets": {
+      "description": "Training datasets",
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "primaryPerformanceMetric": {
+      "description": "Primary performance metric",
+      "type": "string"
+    },
+    "license": {
+      "description": "License",
+      "type": "string",
+      "examples": [
+        "MIT",
+        "Apache-2.0",
+        "AGPL-3.0",
+        "GPL-3.0",
+        "CC-BY-4.0",
+        "CC0-1.0",
+        "Etalab-2.0",
+        "Not available for external use"
+      ]
+    },
+    "accessLink": {
+      "description": "Access link",
+      "type": "string"
+    },
+    "moreInformation": {
+      "description": "More information",
+      "type": "string"
+    },
+    "tags": {
+      "description": "Tags",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "RGB",
+          "NIR",
+          "Multispectral",
+          "LiDAR",
+          "Point cloud",
+          "DSM",
+          "nDSM",
+          "DEM",
+          "Orthophoto",
+          "Aerial",
+          "Satellite",
+          "Sentinel-2",
+          "Historical maps",
+          "Documents",
+          "Buildings",
+          "Roads",
+          "Land cover",
+          "Solar panels",
+          "Power lines"
+        ]
+      }
+    },
+    "lastUpdated": {
+      "description": "Last updated",
+      "type": "string",
+      "format": "date-time"
     }
   },
   "additionalProperties": false

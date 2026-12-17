@@ -11,5 +11,12 @@
   "primaryPerformanceMetric": "F1-score: .78",
   "license": "MIT",
   "accessLink": "https://github.com/nlsfi/topographic-data-ai-tools/tree/main/road-segmentation",
+  "tags": [
+    "RGB",
+    "LiDAR",
+    "Orthophoto",
+    "Aerial",
+    "Roads"
+  ],
   "lastUpdated": "2026-06-02T06:27:10.000Z"
 }

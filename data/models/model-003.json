@@ -9,8 +9,14 @@
   "architecture": "Segformer",
   "trainingDataOrigin": "The model has been trained on true orthos from different parts of Sweden. The normalised elevation model is based on Lidar data (1 pts/sqm)",
   "primaryPerformanceMetric": "F-score: 85%.",
-  "license": "Model not available for external use",
+  "license": "Not available for external use",
   "accessLink": "N/A",
   "moreInformation": "N/A",
+  "tags": [
+    "LiDAR",
+    "nDSM",
+    "Orthophoto",
+    "Roads"
+  ],
   "lastUpdated": "2026-03-31T13:59:35.000Z"
 }

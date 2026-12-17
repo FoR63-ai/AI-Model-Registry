@@ -10,5 +10,8 @@
   "trainingDataOrigin": "Swedish",
   "primaryPerformanceMetric": "Validation accuracy (95%)",
   "license": "Not available for external use",
+  "tags": [
+    "Orthophoto"
+  ],
   "lastUpdated": "2026-11-19T14:43:02.782Z"
 }

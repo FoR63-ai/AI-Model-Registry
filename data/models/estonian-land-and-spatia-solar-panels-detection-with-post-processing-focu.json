@@ -9,5 +9,10 @@
   "architecture": "UNet",
   "trainingDataOrigin": "Estonia",
   "moreInformation": "In combination with existing Estonian Topographic Database and post-processing the precision of new solar parks detected is ~80-90% (from 600 \\\"potential solar park\\\" polygons ~500-570 will be real ones)",
+  "tags": [
+    "RGB",
+    "Orthophoto",
+    "Solar panels"
+  ],
   "lastUpdated": "2026-05-19T07:11:20.000Z"
 }

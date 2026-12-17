@@ -4,5 +4,8 @@
   "organisation": "BKG",
   "modelStatus": "Validated",
   "aiTask": "Semantic segmentation",
+  "tags": [
+    "Land cover"
+  ],
   "lastUpdated": "2026-11-19T14:39:03.040Z"
 }

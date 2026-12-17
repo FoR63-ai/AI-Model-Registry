@@ -1,39 +1,7 @@
+// Browser helpers shared by the front page, the submit form and the detail
+// page. Record shape and validation rules live in js/schema.js.
 window.ModelRegistryUtils = (function () {
-  const FIELD_ORDER = [
-    'id',
-    'modelName',
-    'organisation',
-    'modelStatus',
-    'aiTask',
-    'inputSpecification',
-    'outputSpecification',
-    'architecture',
-    'trainingDataOrigin',
-    'primaryPerformanceMetric',
-    'license',
-    'accessLink',
-    'moreInformation',
-    'lastUpdated'
-  ];
-
-  const FIELD_LABELS = {
-    id: 'ID',
-    modelName: 'Model name',
-    organisation: 'Organisation',
-    modelStatus: 'Model status',
-    aiTask: 'AI task',
-    inputSpecification: 'Input specification',
-    outputSpecification: 'Output specification',
-    architecture: 'Architecture',
-    trainingDataOrigin: 'Training data origin',
-    primaryPerformanceMetric: 'Primary performance metric',
-    license: 'License',
-    accessLink: 'Access link',
-    moreInformation: 'More information',
-    lastUpdated: 'Last updated'
-  };
-
-  const REQUIRED_FIELDS = ['modelName', 'organisation', 'aiTask'];
+  const schema = window.REGISTRY_SCHEMA;
 
   function esc(value) {
     return String(value ?? '')
@@ -46,103 +14,6 @@ window.ModelRegistryUtils = (function () {
 
   function normalize(value) {
     return String(value ?? '').toLowerCase().trim();
-  }
-
-  function slugify(value) {
-    return String(value ?? '')
-      .normalize('NFKD')
-      .replace(/[^\w\s-]/g, '')
-      .trim()
-      .toLowerCase()
-      .replace(/[\s_-]+/g, '-')
-      .replace(/^-+|-+$/g, '');
-  }
-
-  function toModelId(modelName, organisation) {
-    const org = slugify(organisation).slice(0, 24);
-    const name = slugify(modelName).slice(0, 48);
-    return [org, name].filter(Boolean).join('-') || `model-${Date.now()}`;
-  }
-
-  function normalizeModel(model) {
-    const normalized = {};
-
-    for (const field of FIELD_ORDER) {
-      normalized[field] = String(model?.[field] ?? '').trim();
-    }
-
-    if (!normalized.id && normalized.modelName && normalized.organisation) {
-      normalized.id = toModelId(normalized.modelName, normalized.organisation);
-    }
-
-    return normalized;
-  }
-
-  function cleanModelData(payload) {
-    const data = normalizeModel(payload);
-
-    for (const key of Object.keys(data)) {
-      if (!data[key]) {
-        delete data[key];
-      }
-    }
-
-    return data;
-  }
-
-  function validateModel(payload, existingModels) {
-    const errors = [];
-    const data = cleanModelData(payload);
-
-    const existingIds = new Set(
-      (existingModels || [])
-        .map((model) => String(model?.id || '').trim())
-        .filter(Boolean)
-    );
-
-    for (const field of REQUIRED_FIELDS) {
-      if (!String(data[field] || '').trim()) {
-        errors.push(`${FIELD_LABELS[field]} is required.`);
-      }
-    }
-
-    if (!data.id) {
-      errors.push('ID could not be generated. Please provide Model name and Organisation, or enter an ID manually.');
-    }
-
-    if (data.accessLink && !/^https?:\/\//i.test(data.accessLink) && data.accessLink.toLowerCase() !== 'n/a') {
-      errors.push('Access link must start with http:// or https://, or be N/A.');
-    }
-
-    if (data.id && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(data.id)) {
-      errors.push('ID may only contain letters, numbers, and hyphens.');
-    }
-
-    const submittedId = String(payload?.id ?? '').trim();
-    const isExplicitUpdate = Boolean(submittedId);
-
-    if (data.id && existingIds.has(data.id) && !isExplicitUpdate) {
-      errors.push(`A model with id "${data.id}" already exists. Enter its ID explicitly if this is an update.`);
-    }
-
-    return { valid: errors.length === 0, errors, data };
-  }
-
-  function buildSearchText(model) {
-    const m = normalizeModel(model);
-    return normalize([
-      m.modelName,
-      m.organisation,
-      m.modelStatus,
-      m.aiTask,
-      m.inputSpecification,
-      m.outputSpecification,
-      m.architecture,
-      m.trainingDataOrigin,
-      m.primaryPerformanceMetric,
-      m.license,
-      m.moreInformation
-    ].filter(Boolean).join(' '));
   }
 
   function uniqueSorted(values) {
@@ -172,43 +43,72 @@ window.ModelRegistryUtils = (function () {
     return date.toLocaleDateString('en-GB', { year: 'numeric', month: 'short', day: 'numeric' });
   }
 
-  // mode: 'add' (default) or 'update'. Both produce a prefilled GitHub issue
-  // carrying the full model JSON; a maintainer applies the "approved" or
-  // "update-approved" label to actually write it, per .github/workflows/approve-model.yml.
-  function githubIssueUrl(model, config, mode) {
+  function recordName(typeKey, record) {
+    return record?.[schema.TYPES[typeKey].nameField] || record?.id || `Untitled ${schema.TYPES[typeKey].label.toLowerCase()}`;
+  }
+
+  function detailUrl(typeKey, id) {
+    return `detail.html?type=${encodeURIComponent(typeKey)}&id=${encodeURIComponent(id)}`;
+  }
+
+  function indexUrl(typeKey, params) {
+    const query = new URLSearchParams(params || {}).toString();
+    return `index.html${query ? `?${query}` : ''}#${schema.TYPES[typeKey].hash}`;
+  }
+
+  // Everything a visitor might search for: all text fields plus tags.
+  function buildSearchText(typeKey, record) {
+    return normalize(schema.TYPES[typeKey].fields
+      .filter((f) => f.key !== 'id' && f.input !== 'auto')
+      .map((f) => (Array.isArray(record[f.key]) ? record[f.key].join(' ') : record[f.key] || ''))
+      .join(' '));
+  }
+
+  // The issue body always starts with a "Record type:" line so the approval
+  // workflow knows whether to write to data/models/ or data/datasets/.
+  //
+  // mode: 'add' (default) or 'update'. A maintainer applies the "approved" or
+  // "update-approved" label to publish, per .github/workflows/approve-model.yml.
+  function githubIssueUrl(typeKey, record, config, mode) {
+    const type = schema.TYPES[typeKey];
+    const noun = type.label.toLowerCase();
     const isUpdate = mode === 'update';
     const labels = encodeURIComponent(
-      (isUpdate ? config.updateIssueLabels : config.issueLabels || []).join(',')
+      ((isUpdate ? config.updateIssueLabels : config.issueLabels) || []).join(',')
     );
     const title = encodeURIComponent(
-      `${isUpdate ? 'Update model submission' : 'Model submission'}: ${model.modelName || model.id || 'new model'}`
+      `${isUpdate ? `Update ${noun} submission` : `${type.label} submission`}: ${recordName(typeKey, record)}`
     );
     const body = encodeURIComponent([
-      isUpdate ? '## Proposed model update' : '## Proposed model submission',
+      isUpdate ? `## Proposed ${noun} update` : `## Proposed ${noun} submission`,
+      '',
+      `Record type: ${typeKey}`,
       '',
       isUpdate
-        ? `This updates the existing model \`${model.id}\`. A maintainer should apply the **update-approved** label to publish it.`
-        : 'Please add the following file to data/models/. A maintainer should apply the **approved** label to publish it.',
+        ? `This updates the existing ${noun} \`${record.id}\`. A maintainer should apply the **update-approved** label to publish it.`
+        : `Please add the following file to ${type.dir}/. A maintainer should apply the **approved** label to publish it.`,
       '',
       '```json',
-      JSON.stringify(model, null, 2),
+      JSON.stringify(record, null, 2),
       '```'
     ].join('\n'));
     return `https://github.com/${config.owner}/${config.repo}/issues/new?labels=${labels}&title=${title}&body=${body}`;
   }
 
-  // Deletion doesn't need the full JSON — just the id the workflow should
-  // remove. A maintainer applies the "delete-approved" label to publish it.
-  function deleteIssueUrl(model, config) {
+  // Deletion doesn't need the full JSON — just the record type and id the
+  // workflow should remove. A maintainer applies "delete-approved" to publish.
+  function deleteIssueUrl(typeKey, record, config) {
+    const type = schema.TYPES[typeKey];
     const labels = encodeURIComponent((config.deleteIssueLabels || []).join(','));
-    const title = encodeURIComponent(`Delete request: ${model.modelName || model.id || 'model'}`);
+    const title = encodeURIComponent(`Delete request: ${recordName(typeKey, record)}`);
     const body = encodeURIComponent([
-      '## Proposed model deletion',
+      `## Proposed ${type.label.toLowerCase()} deletion`,
       '',
-      `Model ID: ${model.id}`,
-      `Model name: ${model.modelName || ''}`,
+      `Record type: ${typeKey}`,
+      `${type.label} ID: ${record.id}`,
+      `${type.label} name: ${record[type.nameField] || ''}`,
       '',
-      `Please remove \`data/models/${model.id}.json\` from the registry. A maintainer should apply the **delete-approved** label to publish it.`,
+      `Please remove \`${type.dir}/${record.id}.json\` from the registry. A maintainer should apply the **delete-approved** label to publish it.`,
       '',
       'Reason: _(edit this issue to add context)_'
     ].join('\n'));
@@ -216,21 +116,16 @@ window.ModelRegistryUtils = (function () {
   }
 
   return {
-    FIELD_ORDER,
-    FIELD_LABELS,
-    REQUIRED_FIELDS,
     esc,
     normalize,
-    slugify,
-    toModelId,
-    normalizeModel,
-    cleanModelData,
-    validateModel,
-    buildSearchText,
     uniqueSorted,
     textOrDash,
     linkOrDash,
     formatDate,
+    recordName,
+    detailUrl,
+    indexUrl,
+    buildSearchText,
     githubIssueUrl,
     deleteIssueUrl
   };

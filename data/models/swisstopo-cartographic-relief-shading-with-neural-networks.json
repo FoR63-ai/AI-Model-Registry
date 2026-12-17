@@ -10,5 +10,8 @@
   "trainingDataOrigin": "- Manual shaded relief maps from Swiss national map series (swisstopo) - Paired with corresponding digital elevation models - Geographic scope: Switzerland - Multi-scale cartographic products (1:50,000 and smaller scales) - Contains subjective cartographic generalisation and stylistic decisions",
   "primaryPerformanceMetric": "Expert evaluation: majority rating good to very good by 18 cartographic experts",
   "moreInformation": "arxiv.org/pdf/2010.01256",
+  "tags": [
+    "DEM"
+  ],
   "lastUpdated": "2026-05-19T05:56:59.000Z"
 }

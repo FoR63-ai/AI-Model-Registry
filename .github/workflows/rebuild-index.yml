@@ -1,16 +1,17 @@
 name: Rebuild Model Index
 
-# Keeps data/models.json (the single file the site fetches — see
-# scripts/build-index.mjs) in sync whenever data/models/ changes, no
-# matter how it changed: the approve-model.yml workflow already rebuilds
-# it after processing an issue, but this covers any other path a change
-# could land on main (a direct commit, a manually merged PR, ...), so the
-# site never silently serves a stale index.
+# Keeps data/models.json and data/datasets.json (the files the site fetches —
+# see scripts/build-index.mjs) in sync whenever data/models/ or
+# data/datasets/ changes, no matter how it changed: the approve-model.yml
+# workflow already rebuilds them after processing an issue, but this covers
+# any other path a change could land on main (a direct commit, a manually
+# merged PR, ...), so the site never silently serves a stale index.
 on:
   push:
     branches: [main]
     paths:
       - 'data/models/**'
+      - 'data/datasets/**'
 
 permissions:
   contents: write
@@ -34,10 +35,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/models.json
+          git add data/models.json data/datasets.json
           if git diff --cached --quiet; then
-            echo "data/models.json already up to date"
+            echo "Indexes already up to date"
             exit 0
           fi
-          git commit -m "Rebuild data/models.json index"
+          git commit -m "Rebuild data/models.json and data/datasets.json indexes"
           git push

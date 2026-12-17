@@ -391,6 +391,12 @@
       margin-top: 8px;
     }
 
+    .draft-note {
+      margin-top: 8px;
+      font-size: 13px;
+      color: var(--accent);
+    }
+
     .modal-intro {
       margin-bottom: 20px;
       padding: 16px 18px;
@@ -625,6 +631,16 @@
       color: var(--muted-2);
     }
 
+    /* A drop-down still on its "Select… (e.g. …)" option looks like a
+       text field's placeholder: grayed out until something is chosen. */
+    .grid select:has(> option[value=""]:checked) {
+      color: var(--faint);
+    }
+
+    .grid select option {
+      color: var(--text);
+    }
+
     .other-input {
       margin-top: 4px;
     }
@@ -772,6 +788,7 @@
           This prepares a JSON record and opens a prefilled GitHub issue for a maintainer to review.
         </div>
         <div class="required-note" id="requiredNote"></div>
+        <div class="draft-note" id="draftNote" role="status" hidden></div>
       </div>
       <button id="closeSubmit" class="ghost" type="button">Close</button>
     </div>
@@ -790,6 +807,7 @@
 
     <div class="actions" style="margin-top:20px;">
       <a id="openIssue" class="button-link" target="_blank" rel="noopener">Submit model</a>
+      <button id="clearSubmit" class="ghost" type="button">Clear all</button>
     </div>
   </div>
 </dialog>
@@ -799,11 +817,11 @@
      visitors with a cached copy of one file but not another can hit
      mismatched-version errors (e.g. new HTML calling a function an old
      cached script doesn't have yet). -->
-<script src="js/schema.js?v=20261120a"></script>
-<script src="js/config.js?v=20261120a"></script>
-<script src="js/common.js?v=20261120a"></script>
-<script src="js/data-loader.js?v=20261120a"></script>
-<script src="js/submit.js?v=20261120a"></script>
-<script src="js/app.js?v=20261120a"></script>
+<script src="js/schema.js?v=20261217b"></script>
+<script src="js/config.js?v=20261217b"></script>
+<script src="js/common.js?v=20261217b"></script>
+<script src="js/data-loader.js?v=20261217b"></script>
+<script src="js/submit.js?v=20261217b"></script>
+<script src="js/app.js?v=20261217b"></script>
 </body>
 </html>

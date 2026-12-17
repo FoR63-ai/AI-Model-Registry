@@ -157,13 +157,9 @@ EXAMPLE RECORD for the preview, compiled from the training-data description of I
       </gmd:scope>
       <gmd:lineage>
         <gmd:LI_Lineage>
-          <gmd:source>
-            <gmd:LI_Source>
-              <gmd:description>
-                <gco:CharacterString>Airborne laser scanning (ALS)</gco:CharacterString>
-              </gmd:description>
-            </gmd:LI_Source>
-          </gmd:source>
+          <gmd:statement>
+            <gco:CharacterString>Airborne laser scanning (ALS)</gco:CharacterString>
+          </gmd:statement>
         </gmd:LI_Lineage>
       </gmd:lineage>
     </gmd:DQ_DataQuality>

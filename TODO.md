@@ -104,16 +104,15 @@ Decisions so far:
 - **Linking:** both ways. A model lists the datasets it was trained on, and a
   dataset's detail page shows the models trained on it.
 
-Fields: grouped and named after **ISO 19115** (Identification, Extent,
-Spatial reference, Content and quality, Distribution and use, Further
-information). The full list, with the ISO element each field fills, is in
+Fields: based on **ISO 19115**, in five sections (Identification, Coverage,
+Content, Access, Further information). The full list, with the ISO element each field fills, is in
 `js/schema.js` and the ISO 19115 section of
 [`docs/standards-review.md`](docs/standards-review.md). Required: dataset
 name, organisation, data type, topic category and description.
 
 Work involved:
 - [ ] Agree the ISO 19115-based field list with the team.
-- [ ] Fill in the new ISO fields (bounding box, lineage, contact e-mail, …) on
+- [ ] Fill in the new ISO fields (bounding box, contact e-mail, …) on
       the example datasets once the organisations confirm them.
 - [ ] Replace the three example datasets (marked EXAMPLE RECORD) with real
       submissions, or have the organisations confirm them.

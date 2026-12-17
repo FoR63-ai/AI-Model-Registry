@@ -49,9 +49,9 @@
       'Text/documents',
       'Other'
     ],
-    // The drop-downs below are ISO 19115 code lists, shown with readable
-    // labels. ISO_CODES maps each label to the ISO code used in the XML
-    // export (scripts/lib/iso19139.mjs).
+    // An ISO 19115 code list, shown with readable labels. ISO_CODES maps
+    // each label to the ISO code used in the XML export
+    // (scripts/lib/iso19139.mjs).
     topicCategory: [
       'Imagery, base maps, earth cover',
       'Elevation',
@@ -72,43 +72,10 @@
       'Economy',
       'Health',
       'Intelligence, military'
-    ],
-    responsibleRole: [
-      'Owner',
-      'Custodian',
-      'Originator',
-      'Publisher',
-      'Distributor',
-      'Resource provider',
-      'Point of contact',
-      'Principal investigator',
-      'Processor',
-      'Author',
-      'User'
-    ],
-    accessConstraints: [
-      'No limitations',
-      'Registration required',
-      'On request',
-      'Restricted'
-    ],
-    updateFrequency: [
-      'Not planned',
-      'As needed',
-      'Irregular',
-      'Continual',
-      'Daily',
-      'Weekly',
-      'Fortnightly',
-      'Monthly',
-      'Quarterly',
-      'Biannually',
-      'Annually',
-      'Unknown'
     ]
   };
 
-  // ISO 19115 codes for the drop-down labels above.
+  // ISO 19115 codes behind drop-down values.
   const ISO_CODES = {
     topicCategory: {
       'Farming': 'farming',
@@ -130,33 +97,6 @@
       'Structure': 'structure',
       'Transportation': 'transportation',
       'Utilities, communication': 'utilitiesCommunication'
-    },
-    responsibleRole: {
-      'Resource provider': 'resourceProvider',
-      'Custodian': 'custodian',
-      'Owner': 'owner',
-      'User': 'user',
-      'Distributor': 'distributor',
-      'Originator': 'originator',
-      'Point of contact': 'pointOfContact',
-      'Principal investigator': 'principalInvestigator',
-      'Processor': 'processor',
-      'Publisher': 'publisher',
-      'Author': 'author'
-    },
-    updateFrequency: {
-      'Continual': 'continual',
-      'Daily': 'daily',
-      'Weekly': 'weekly',
-      'Fortnightly': 'fortnightly',
-      'Monthly': 'monthly',
-      'Quarterly': 'quarterly',
-      'Biannually': 'biannually',
-      'Annually': 'annually',
-      'As needed': 'asNeeded',
-      'Irregular': 'irregular',
-      'Not planned': 'notPlanned',
-      'Unknown': 'unknown'
     },
     // Data type -> ISO spatial representation type (none for point clouds:
     // ISO 19115 has no code for them).
@@ -309,60 +249,45 @@
           iso: 'Citation title', placeholder: 'e.g. FLAIR-HUB' },
         { key: 'organisation', label: 'Organisation', input: 'select-other', options: 'organisation', required: true, guide: 'dataset-2', group: 'Identification',
           iso: 'Responsible party: organisation name', placeholder: 'e.g. IGN-F' },
-        { key: 'responsibleRole', label: 'Role of the organisation', input: 'select', vocab: 'responsibleRole', strict: true, guide: 'dataset-3', group: 'Identification',
-          iso: 'Responsible party: role' },
-        { key: 'contactEmail', label: 'Contact e-mail', input: 'text', email: true, guide: 'dataset-4', group: 'Identification',
+        { key: 'contactEmail', label: 'Contact e-mail', input: 'text', email: true, guide: 'dataset-3', group: 'Identification',
           iso: 'Responsible party: e-mail address', placeholder: 'e.g. data@agency.eu' },
-        { key: 'dataType', label: 'Data type', input: 'select', vocab: 'dataType', strict: true, required: true, guide: 'dataset-5', group: 'Identification',
+        { key: 'dataType', label: 'Data type', input: 'select', vocab: 'dataType', strict: true, required: true, guide: 'dataset-4', group: 'Identification',
           iso: 'Spatial representation type' },
-        { key: 'topicCategory', label: 'Topic category', input: 'select', vocab: 'topicCategory', strict: true, required: true, guide: 'dataset-6', group: 'Identification',
+        { key: 'topicCategory', label: 'Topic category', input: 'select', vocab: 'topicCategory', strict: true, required: true, guide: 'dataset-5', group: 'Identification',
           iso: 'Topic category' },
+        { key: 'publicationDate', label: 'Publication date', input: 'text', date: true, guide: 'dataset-6', group: 'Identification',
+          iso: 'Citation date (publication)', placeholder: 'e.g. 2024-06-15' },
         { key: 'description', label: 'Description', input: 'textarea', required: true, full: true, guide: 'dataset-7', tagSource: true, group: 'Identification',
           iso: 'Abstract', placeholder: 'e.g. Aerial images with land-cover labels' },
-        { key: 'purpose', label: 'Purpose', input: 'textarea', full: true, guide: 'dataset-8', group: 'Identification',
-          iso: 'Purpose', placeholder: 'e.g. Training land-cover segmentation models' },
-        { key: 'identifier', label: 'Resource identifier', input: 'text', guide: 'dataset-9', group: 'Identification',
-          iso: 'Citation identifier', placeholder: 'e.g. https://doi.org/10.1234/abcd' },
-        { key: 'publicationDate', label: 'Publication date', input: 'text', date: true, guide: 'dataset-10', group: 'Identification',
-          iso: 'Citation date (publication)', placeholder: 'e.g. 2024-06-15' },
 
-        { key: 'spatialCoverage', label: 'Spatial coverage', input: 'text', guide: 'dataset-11', group: 'Extent',
+        { key: 'spatialCoverage', label: 'Spatial coverage', input: 'text', guide: 'dataset-8', group: 'Coverage',
           iso: 'Extent description', placeholder: 'e.g. Metropolitan France' },
-        { key: 'boundingBox', label: 'Bounding box (WGS 84)', input: 'bbox', guide: 'dataset-12', group: 'Extent',
+        { key: 'boundingBox', label: 'Bounding box (WGS 84)', input: 'bbox', guide: 'dataset-9', group: 'Coverage',
           iso: 'Geographic bounding box' },
-        { key: 'temporalExtent', label: 'Time period', input: 'period', guide: 'dataset-13', group: 'Extent',
+        { key: 'temporalExtent', label: 'Time period', input: 'period', guide: 'dataset-10', group: 'Coverage',
           iso: 'Temporal extent' },
-
-        { key: 'resolution', label: 'Spatial resolution', input: 'text', guide: 'dataset-14', group: 'Spatial reference',
+        { key: 'resolution', label: 'Spatial resolution', input: 'text', guide: 'dataset-11', group: 'Coverage',
           iso: 'Spatial resolution (distance or scale)', placeholder: 'e.g. 20 cm' },
-        { key: 'crs', label: 'Coordinate reference system', input: 'text', guide: 'dataset-15', group: 'Spatial reference',
+        { key: 'crs', label: 'Coordinate reference system', input: 'text', guide: 'dataset-12', group: 'Coverage',
           iso: 'Reference system', placeholder: 'e.g. EPSG:2154' },
 
-        { key: 'source', label: 'Source / sensor', input: 'text', guide: 'dataset-16', tagSource: true, group: 'Content and quality',
-          iso: 'Lineage: source', placeholder: 'e.g. Airborne RGB + NIR camera' },
-        { key: 'lineage', label: 'Lineage', input: 'textarea', full: true, guide: 'dataset-17', group: 'Content and quality',
-          iso: 'Lineage: statement', placeholder: 'e.g. Orthorectified, tiled, labelled by photo-interpreters' },
-        { key: 'annotations', label: 'Annotations', input: 'textarea', full: true, guide: 'dataset-18', tagSource: true, group: 'Content and quality',
-          iso: 'Supplemental information', placeholder: 'e.g. Pixel masks, 15 land-cover classes' },
-        { key: 'dataQuality', label: 'Data quality', input: 'textarea', full: true, guide: 'dataset-19', group: 'Content and quality',
-          iso: 'Data quality (ISO 19157)', placeholder: 'e.g. Labels checked on a 5 % sample: 96 % correct' },
-        { key: 'size', label: 'Size', input: 'text', guide: 'dataset-20', group: 'Content and quality',
+        { key: 'source', label: 'Source and processing', input: 'textarea', full: true, guide: 'dataset-13', tagSource: true, group: 'Content',
+          iso: 'Lineage', placeholder: 'e.g. Airborne RGB + NIR camera; orthorectified and tiled' },
+        { key: 'annotations', label: 'Annotations and quality', input: 'textarea', full: true, guide: 'dataset-14', tagSource: true, group: 'Content',
+          iso: 'Supplemental information', placeholder: 'e.g. Pixel masks, 15 classes; 96 % correct on a sample' },
+        { key: 'size', label: 'Size', input: 'text', guide: 'dataset-15', group: 'Content',
           iso: 'Supplemental information', placeholder: 'e.g. 77,000 tiles, 800 km²' },
-
-        { key: 'format', label: 'Format', input: 'combo', options: 'format', guide: 'dataset-21', tagSource: true, group: 'Distribution and use',
+        { key: 'format', label: 'Format', input: 'combo', options: 'format', guide: 'dataset-16', tagSource: true, group: 'Content',
           iso: 'Distribution format', placeholder: 'e.g. GeoTIFF' },
-        { key: 'accessLink', label: 'Access link', input: 'text', link: true, guide: 'dataset-22', group: 'Distribution and use',
-          iso: 'Online resource (resource locator)', placeholder: 'e.g. https://github.com/org/dataset or N/A' },
-        { key: 'license', label: 'License', input: 'select-other', vocab: 'license', guide: 'dataset-23', group: 'Distribution and use',
-          iso: 'Use constraints', placeholder: 'e.g. EUPL-1.2' },
-        { key: 'accessConstraints', label: 'Access to the data', input: 'select', vocab: 'accessConstraints', strict: true, guide: 'dataset-24', group: 'Distribution and use',
-          iso: 'Access constraints (limitations on public access)' },
-        { key: 'updateFrequency', label: 'Update frequency', input: 'select', vocab: 'updateFrequency', strict: true, guide: 'dataset-25', group: 'Distribution and use',
-          iso: 'Maintenance and update frequency' },
 
-        { key: 'metadataRecord', label: 'Existing metadata record', input: 'text', link: true, guide: 'dataset-26', group: 'Further information',
+        { key: 'accessLink', label: 'Access link', input: 'text', link: true, guide: 'dataset-17', group: 'Access',
+          iso: 'Online resource (resource locator)', placeholder: 'e.g. https://github.com/org/dataset or N/A' },
+        { key: 'license', label: 'License', input: 'select-other', vocab: 'license', guide: 'dataset-18', group: 'Access',
+          iso: 'Use constraints', placeholder: 'e.g. EUPL-1.2' },
+        { key: 'metadataRecord', label: 'Existing metadata record', input: 'text', link: true, guide: 'dataset-19', group: 'Access',
           iso: 'Online resource (metadata)', placeholder: 'e.g. Link to the record in a geoportal' },
-        { key: 'moreInformation', label: 'More information', input: 'textarea', full: true, guide: 'dataset-27', group: 'Further information',
+
+        { key: 'moreInformation', label: 'More information', input: 'textarea', full: true, guide: 'dataset-20', group: 'Further information',
           iso: 'Supplemental information', placeholder: 'e.g. Data paper or project page' },
         { key: 'tags', label: 'Tags', input: 'tags', array: true, full: true, group: 'Further information',
           iso: 'Descriptive keywords',

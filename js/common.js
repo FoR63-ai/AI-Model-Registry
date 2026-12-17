@@ -60,7 +60,7 @@ window.ModelRegistryUtils = (function () {
   function buildSearchText(typeKey, record) {
     return normalize(schema.TYPES[typeKey].fields
       .filter((f) => f.key !== 'id' && f.input !== 'auto')
-      .map((f) => (Array.isArray(record[f.key]) ? record[f.key].join(' ') : record[f.key] || ''))
+      .map((f) => schema.formatValue(f, record[f.key]))
       .join(' '));
   }
 

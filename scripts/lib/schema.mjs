@@ -14,6 +14,14 @@ export function loadSchema() {
   return context.REGISTRY_SCHEMA;
 }
 
+// js/config.js, run the same way (it sets window.REGISTRY_CONFIG).
+export function loadConfig() {
+  const file = path.join(root, 'js', 'config.js');
+  const context = vm.createContext({ window: {} });
+  vm.runInContext(fs.readFileSync(file, 'utf8'), context, { filename: file });
+  return context.window.REGISTRY_CONFIG || {};
+}
+
 // Read every *.json record of one type. A missing folder means no records.
 export function readRecords(type) {
   const dir = path.join(root, type.dir);

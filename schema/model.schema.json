@@ -92,7 +92,15 @@
     },
     "accessLink": {
       "description": "Access link",
-      "type": "string"
+      "type": "string",
+      "anyOf": [
+        {
+          "format": "uri"
+        },
+        {
+          "const": "N/A"
+        }
+      ]
     },
     "moreInformation": {
       "description": "More information",

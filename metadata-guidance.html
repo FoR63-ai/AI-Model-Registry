@@ -175,6 +175,15 @@
   .content ul { margin-top: 8px; padding-left: 20px; }
   .content li { line-height: 1.5; }
 
+  /* The ISO 19115 element a dataset field fills. */
+  .content p.iso {
+    margin: -6px 0 10px;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted-2, #8a7a5f);
+  }
+
   .example {
     background: var(--surface);
     padding: 12px 16px;
@@ -256,19 +265,31 @@
         <a href="#datasets" data-toc="datasets">About dataset records</a>
         <a href="#dataset-1" data-toc="dataset-1">1. Dataset name</a>
         <a href="#dataset-2" data-toc="dataset-2">2. Organisation</a>
-        <a href="#dataset-3" data-toc="dataset-3">3. Data type</a>
-        <a href="#dataset-4" data-toc="dataset-4">4. Description</a>
-        <a href="#dataset-5" data-toc="dataset-5">5. Source / sensor</a>
-        <a href="#dataset-6" data-toc="dataset-6">6. Spatial coverage</a>
-        <a href="#dataset-7" data-toc="dataset-7">7. Time period</a>
-        <a href="#dataset-8" data-toc="dataset-8">8. Resolution</a>
-        <a href="#dataset-9" data-toc="dataset-9">9. Coordinate reference system</a>
-        <a href="#dataset-10" data-toc="dataset-10">10. Format</a>
-        <a href="#dataset-11" data-toc="dataset-11">11. Size</a>
-        <a href="#dataset-12" data-toc="dataset-12">12. Annotations</a>
-        <a href="#dataset-13" data-toc="dataset-13">13. License</a>
-        <a href="#dataset-14" data-toc="dataset-14">14. Access link</a>
-        <a href="#dataset-15" data-toc="dataset-15">15. More information</a>
+        <a href="#dataset-3" data-toc="dataset-3">3. Role of the organisation</a>
+        <a href="#dataset-4" data-toc="dataset-4">4. Contact e-mail</a>
+        <a href="#dataset-5" data-toc="dataset-5">5. Data type</a>
+        <a href="#dataset-6" data-toc="dataset-6">6. Topic category</a>
+        <a href="#dataset-7" data-toc="dataset-7">7. Description</a>
+        <a href="#dataset-8" data-toc="dataset-8">8. Purpose</a>
+        <a href="#dataset-9" data-toc="dataset-9">9. Resource identifier</a>
+        <a href="#dataset-10" data-toc="dataset-10">10. Publication date</a>
+        <a href="#dataset-11" data-toc="dataset-11">11. Spatial coverage</a>
+        <a href="#dataset-12" data-toc="dataset-12">12. Bounding box (WGS 84)</a>
+        <a href="#dataset-13" data-toc="dataset-13">13. Time period</a>
+        <a href="#dataset-14" data-toc="dataset-14">14. Spatial resolution</a>
+        <a href="#dataset-15" data-toc="dataset-15">15. Coordinate reference system</a>
+        <a href="#dataset-16" data-toc="dataset-16">16. Source / sensor</a>
+        <a href="#dataset-17" data-toc="dataset-17">17. Lineage</a>
+        <a href="#dataset-18" data-toc="dataset-18">18. Annotations</a>
+        <a href="#dataset-19" data-toc="dataset-19">19. Data quality</a>
+        <a href="#dataset-20" data-toc="dataset-20">20. Size</a>
+        <a href="#dataset-21" data-toc="dataset-21">21. Format</a>
+        <a href="#dataset-22" data-toc="dataset-22">22. Access link</a>
+        <a href="#dataset-23" data-toc="dataset-23">23. License</a>
+        <a href="#dataset-24" data-toc="dataset-24">24. Access to the data</a>
+        <a href="#dataset-25" data-toc="dataset-25">25. Update frequency</a>
+        <a href="#dataset-26" data-toc="dataset-26">26. Existing metadata record</a>
+        <a href="#dataset-27" data-toc="dataset-27">27. More information</a>
         <a href="#dataset-checklist" data-toc="dataset-checklist">Dataset quality checklist</a>
 
         <div class="tools">
@@ -498,6 +519,13 @@
             to obtain it.
           </p>
           <p>
+            The fields follow <strong>ISO 19115</strong>, the international standard for geographic metadata
+            that INSPIRE and national geoportals are built on. Each field below names the ISO element it fills,
+            and every dataset page offers its metadata as ISO 19139 XML for import into a geoportal or
+            catalogue such as GeoNetwork. If the dataset already has an official metadata record, link to it
+            under <strong>Existing metadata record</strong>.
+          </p>
+          <p>
             A model links to the datasets it was trained on through its <strong>Training datasets</strong> field.
             Each dataset’s page then lists the models trained on it, so register a dataset before linking it.
           </p>
@@ -505,8 +533,8 @@
 
         <section id="dataset-1">
           <h2>1. Dataset name</h2>
-          <p><strong>Purpose:</strong><br>Provide a clear and descriptive identifier for the dataset.</p>
-          <p><strong>What to include:</strong></p>
+          <p class="iso">ISO 19115: Citation title</p>
+          <p><strong>Purpose:</strong><br>Provide a clear and descriptive name for the dataset.</p>
           <ul>
             <li>The official name, if the dataset is published under one</li>
             <li>Otherwise a concise name stating content and area</li>
@@ -517,16 +545,36 @@
 
         <section id="dataset-2">
           <h2>2. Organisation</h2>
+          <p class="iso">ISO 19115: Responsible party — organisation name</p>
           <p><strong>Purpose:</strong><br>Identify the organisation responsible for the dataset.</p>
-          <p>
-            Give the organisation that owns, maintains or published the dataset. Pick it from the list; if it
-            isn’t there yet, choose <em>Other…</em> and type its official name.
-          </p>
+          <p>Pick it from the list; if it isn’t there yet, choose <em>Other…</em> and type its official name.</p>
           <div class="example">Example: IGN-F</div>
         </section>
 
         <section id="dataset-3">
-          <h2>3. Data type</h2>
+          <h2>3. Role of the organisation</h2>
+          <p class="iso">ISO 19115: Responsible party — role (CI_RoleCode)</p>
+          <p><strong>Purpose:</strong><br>Say how the organisation relates to the dataset.</p>
+          <ul>
+            <li><strong>Owner</strong> — owns the data</li>
+            <li><strong>Custodian</strong> — maintains the data on behalf of the owner</li>
+            <li><strong>Originator</strong> — created the data</li>
+            <li><strong>Publisher</strong> / <strong>Distributor</strong> — publishes or distributes it</li>
+            <li><strong>Point of contact</strong> — can be contacted about it (used if left empty)</li>
+          </ul>
+        </section>
+
+        <section id="dataset-4">
+          <h2>4. Contact e-mail</h2>
+          <p class="iso">ISO 19115: Responsible party — electronic mail address</p>
+          <p><strong>Purpose:</strong><br>Give users a way to ask about the dataset.</p>
+          <p>Use a functional address (e.g. a team or service mailbox) rather than a personal one: the address is published on the site and in the exported metadata.</p>
+          <div class="example">Example: data@agency.eu</div>
+        </section>
+
+        <section id="dataset-5">
+          <h2>5. Data type</h2>
+          <p class="iso">ISO 19115: Spatial representation type</p>
           <p><strong>Purpose:</strong><br>State the main kind of data, so datasets can be filtered by it.</p>
           <ul>
             <li><strong>Raster imagery</strong> — aerial or satellite images, orthophotos</li>
@@ -536,117 +584,209 @@
             <li><strong>Text/documents</strong> — reports, scanned documents, text descriptions</li>
             <li><strong>Other</strong> — anything else; explain in the description</li>
           </ul>
-          <p>For a multi-modal dataset, choose the main type and list the other modalities in the description.</p>
+          <p>For a multi-modal dataset, choose the main type and list the other modalities in the description. In the exported ISO metadata, raster and elevation data become <em>grid</em>, vector data <em>vector</em> and text <em>textTable</em>; ISO 19115 has no code for point clouds.</p>
         </section>
 
-        <section id="dataset-4">
-          <h2>4. Description</h2>
-          <p><strong>Purpose:</strong><br>Explain what the dataset contains and what it is for.</p>
-          <p><strong>What to include:</strong></p>
+        <section id="dataset-6">
+          <h2>6. Topic category</h2>
+          <p class="iso">ISO 19115: Topic category (MD_TopicCategoryCode)</p>
+          <p><strong>Purpose:</strong><br>Classify the dataset by theme, as geoportals and INSPIRE catalogues do.</p>
+          <p>Pick the category that best describes what the data shows. Typical choices for training data:</p>
           <ul>
-            <li>The content and purpose of the dataset</li>
+            <li><strong>Imagery, base maps, earth cover</strong> — orthophotos, satellite images, land cover</li>
+            <li><strong>Elevation</strong> — LiDAR point clouds, DEM/DSM</li>
+            <li><strong>Structure</strong> — buildings and other constructions</li>
+            <li><strong>Transportation</strong> — roads, railways</li>
+            <li><strong>Inland waters</strong> / <strong>Biota</strong> / <strong>Planning, cadastre</strong> — water, vegetation and land parcels</li>
+          </ul>
+        </section>
+
+        <section id="dataset-7">
+          <h2>7. Description</h2>
+          <p class="iso">ISO 19115: Abstract</p>
+          <p><strong>Purpose:</strong><br>Explain what the dataset contains.</p>
+          <ul>
+            <li>The content of the dataset</li>
             <li>All modalities or layers it contains</li>
             <li>Whether it is labelled (details go under Annotations)</li>
             <li>Known limitations or biases</li>
           </ul>
-          <div class="example">Example: Aerial orthophotos with pixel-wise land-cover labels in 15 classes, prepared for training segmentation models.</div>
-        </section>
-
-        <section id="dataset-5">
-          <h2>5. Source / sensor</h2>
-          <p><strong>Purpose:</strong><br>Describe how the data was acquired.</p>
-          <p>
-            Give the sensor and platform (e.g. airborne camera, airborne laser scanning, a satellite mission),
-            and key acquisition properties such as spectral bands or point density.
-          </p>
-          <div class="example">Example: Airborne RGB + NIR camera; ALS LiDAR (1 pt/m²)</div>
-        </section>
-
-        <section id="dataset-6">
-          <h2>6. Spatial coverage</h2>
-          <p><strong>Purpose:</strong><br>State where the data covers.</p>
-          <p>
-            Give the country or region and, if known, the area in km². A bounding box in WGS84
-            (min/max longitude and latitude) can be added for precision.
-          </p>
-          <div class="example">Example: Metropolitan France, 50 départements</div>
-        </section>
-
-        <section id="dataset-7">
-          <h2>7. Time period</h2>
-          <p><strong>Purpose:</strong><br>State when the data was acquired.</p>
-          <p>Give the acquisition year or range of years, and note if the dataset is a time series.</p>
-          <div class="example">Example: 2017–2022</div>
+          <div class="example">Example: Aerial orthophotos with pixel-wise land-cover labels in 15 classes.</div>
         </section>
 
         <section id="dataset-8">
-          <h2>8. Resolution</h2>
-          <p><strong>Purpose:</strong><br>State the level of detail of the data.</p>
-          <ul>
-            <li>Raster data: ground sampling distance (e.g. 20 cm)</li>
-            <li>Point clouds: point density (e.g. 10 pts/m²)</li>
-            <li>Vector data: capture scale or positional accuracy</li>
-          </ul>
-          <div class="example">Example: 20 cm ground sampling distance</div>
+          <h2>8. Purpose</h2>
+          <p class="iso">ISO 19115: Purpose</p>
+          <p><strong>Purpose:</strong><br>Say why the dataset was created and what it is intended for.</p>
+          <div class="example">Example: Training and benchmarking land-cover segmentation models.</div>
         </section>
 
         <section id="dataset-9">
-          <h2>9. Coordinate reference system</h2>
-          <p><strong>Purpose:</strong><br>Tell users which spatial reference the data uses.</p>
-          <p>Give the EPSG code(s). If the data is not georeferenced, write “N/A”.</p>
-          <div class="example">Example: EPSG:2154</div>
+          <h2>9. Resource identifier</h2>
+          <p class="iso">ISO 19115: Citation identifier</p>
+          <p><strong>Purpose:</strong><br>Give a persistent identifier for the dataset, if it has one.</p>
+          <p>A DOI is best; otherwise the identifier used in your organisation’s own metadata catalogue (often a UUID). If empty, the registry ID is used.</p>
+          <div class="example">Example: https://doi.org/10.1234/abcd</div>
         </section>
 
         <section id="dataset-10">
-          <h2>10. Format</h2>
-          <p><strong>Purpose:</strong><br>Describe the file format(s), so users can prepare their tools.</p>
-          <p>Give the format(s) and, for tiled data, the tile size.</p>
-          <div class="example">Example: GeoTIFF, 512 × 512 px tiles</div>
+          <h2>10. Publication date</h2>
+          <p class="iso">ISO 19115: Citation date (date type: publication)</p>
+          <p><strong>Purpose:</strong><br>State when this version of the dataset was published.</p>
+          <p>Write it as YYYY, YYYY-MM or YYYY-MM-DD.</p>
+          <div class="example">Example: 2024-06-15</div>
         </section>
 
         <section id="dataset-11">
-          <h2>11. Size</h2>
-          <p><strong>Purpose:</strong><br>Give a sense of the dataset’s scale.</p>
-          <p>Give the number of samples, tiles or points, the area covered and/or the storage volume.</p>
-          <div class="example">Example: 77,000 patches of 512 × 512 px (≈ 800 km²)</div>
+          <h2>11. Spatial coverage</h2>
+          <p class="iso">ISO 19115: Extent — description</p>
+          <p><strong>Purpose:</strong><br>Describe in words where the data covers.</p>
+          <p>Give the country or region and, if known, the area in km². Add the exact extent under Bounding box.</p>
+          <div class="example">Example: Metropolitan France, 2,528 km²</div>
         </section>
 
         <section id="dataset-12">
-          <h2>12. Annotations</h2>
+          <h2>12. Bounding box (WGS 84)</h2>
+          <p class="iso">ISO 19115: Extent — geographic bounding box</p>
+          <p><strong>Purpose:</strong><br>Give the area the data covers, so map-based catalogues can find it.</p>
+          <p>Enter the westernmost and easternmost longitude and the southernmost and northernmost latitude, in decimal degrees (WGS 84). Longitudes west of Greenwich and latitudes south of the equator are negative.</p>
+          <div class="example">Example (metropolitan France): West -5.2, South 41.3, East 9.6, North 51.1</div>
+        </section>
+
+        <section id="dataset-13">
+          <h2>13. Time period</h2>
+          <p class="iso">ISO 19115: Extent — temporal extent</p>
+          <p><strong>Purpose:</strong><br>State when the data was acquired.</p>
+          <p>Give the first and last acquisition date as YYYY, YYYY-MM or YYYY-MM-DD. For data acquired on a single date or in a single month or year, fill in only “From”.</p>
+          <div class="example">Example: From 2017, To 2022</div>
+        </section>
+
+        <section id="dataset-14">
+          <h2>14. Spatial resolution</h2>
+          <p class="iso">ISO 19115: Spatial resolution — distance or equivalent scale</p>
+          <p><strong>Purpose:</strong><br>State the level of detail of the data.</p>
+          <ul>
+            <li>Raster data: ground sampling distance with its unit (e.g. 20 cm, 0.5 m)</li>
+            <li>Vector data: capture scale (e.g. 1:10 000)</li>
+            <li>Point clouds: point density (e.g. 10 pts/m²)</li>
+          </ul>
+          <p>A distance with a unit or a scale is converted to the ISO resolution element in the export; anything else is kept as text in the registry only.</p>
+          <div class="example">Example: 20 cm</div>
+        </section>
+
+        <section id="dataset-15">
+          <h2>15. Coordinate reference system</h2>
+          <p class="iso">ISO 19115: Reference system</p>
+          <p><strong>Purpose:</strong><br>Tell users which spatial reference the data uses.</p>
+          <p>Give the EPSG code(s), separated by semicolons if there are several (e.g. horizontal and vertical). If the data is not georeferenced, write “N/A”.</p>
+          <div class="example">Example: EPSG:2154</div>
+        </section>
+
+        <section id="dataset-16">
+          <h2>16. Source / sensor</h2>
+          <p class="iso">ISO 19115: Lineage — source</p>
+          <p><strong>Purpose:</strong><br>Describe the data the dataset was made from.</p>
+          <p>Give the sensor and platform (e.g. airborne camera, airborne laser scanning, a satellite mission) or the source datasets, with key properties such as spectral bands or point density.</p>
+          <div class="example">Example: Airborne RGB + NIR camera; ALS LiDAR (1 pt/m²)</div>
+        </section>
+
+        <section id="dataset-17">
+          <h2>17. Lineage</h2>
+          <p class="iso">ISO 19115: Lineage — statement</p>
+          <p><strong>Purpose:</strong><br>Explain how the dataset was produced from its sources.</p>
+          <p>Describe the main processing steps — e.g. orthorectification, tiling, filtering, how samples were selected — and how the labels were produced.</p>
+          <div class="example">Example: Orthophotos resampled to 20 cm and cut into 512 × 512 px tiles; tiles selected to balance classes; labels drawn by photo-interpreters.</div>
+        </section>
+
+        <section id="dataset-18">
+          <h2>18. Annotations</h2>
+          <p class="iso">ISO 19115: Supplemental information</p>
           <p><strong>Purpose:</strong><br>Describe the labels, if the dataset has any.</p>
-          <p><strong>What to include:</strong></p>
           <ul>
             <li>Label type: segmentation masks, bounding boxes, point labels, classes per image</li>
             <li>The classes, or the name of the nomenclature used</li>
-            <li>How the labels were produced (manual, derived from an existing database, …) and checked</li>
           </ul>
           <p>If the dataset is not labelled, write “None”.</p>
         </section>
 
-        <section id="dataset-13">
-          <h2>13. License</h2>
-          <p><strong>Purpose:</strong><br>Specify the legal conditions governing reuse of the data.</p>
-          <p>
-            Pick the license from the list. If it isn’t listed, choose <em>Other…</em> and give its
-            <a href="https://spdx.org/licenses/" target="_blank" rel="noopener">SPDX identifier</a>.
-            If reuse is restricted, choose <em>Not available for external use</em>.
-          </p>
+        <section id="dataset-19">
+          <h2>19. Data quality</h2>
+          <p class="iso">ISO 19115: Data quality (ISO 19157)</p>
+          <p><strong>Purpose:</strong><br>Tell users how reliable the data and labels are.</p>
+          <ul>
+            <li>Label accuracy and how it was checked (e.g. on a sample)</li>
+            <li>Positional accuracy</li>
+            <li>Completeness: gaps, missing classes or areas</li>
+          </ul>
+          <div class="example">Example: Labels checked on a 5 % sample: 96 % correct. Positional accuracy 0.5 m.</div>
         </section>
 
-        <section id="dataset-14">
-          <h2>14. Access link</h2>
-          <p><strong>Purpose:</strong><br>Provide a stable reference for obtaining the data or its documentation.</p>
+        <section id="dataset-20">
+          <h2>20. Size</h2>
+          <p class="iso">ISO 19115: Supplemental information</p>
+          <p><strong>Purpose:</strong><br>Give a sense of the dataset’s scale.</p>
+          <p>Give the number of samples, tiles or points, the area covered and/or the storage volume.</p>
+          <div class="example">Example: 77,000 tiles of 512 × 512 px (≈ 800 km²)</div>
+        </section>
+
+        <section id="dataset-21">
+          <h2>21. Format</h2>
+          <p class="iso">ISO 19115: Distribution format</p>
+          <p><strong>Purpose:</strong><br>Describe the file format(s), so users can prepare their tools.</p>
+          <p>Pick or type the format; separate several formats with commas.</p>
+          <div class="example">Example: GeoTIFF</div>
+        </section>
+
+        <section id="dataset-22">
+          <h2>22. Access link</h2>
+          <p class="iso">ISO 19115: Online resource (resource locator)</p>
+          <p><strong>Purpose:</strong><br>Provide a stable link for obtaining the data or its documentation.</p>
           <p>If the data is only available on request, write “N/A” and explain how to request it under More information.</p>
         </section>
 
-        <section id="dataset-15">
-          <h2>15. More information</h2>
+        <section id="dataset-23">
+          <h2>23. License</h2>
+          <p class="iso">ISO 19115: Use constraints</p>
+          <p><strong>Purpose:</strong><br>Specify the legal conditions governing reuse of the data.</p>
+          <p>Pick the license from the list. If it isn’t listed, choose <em>Other…</em> and give its
+          <a href="https://spdx.org/licenses/" target="_blank" rel="noopener">SPDX identifier</a>.
+          If reuse is restricted, choose <em>Not available for external use</em>.</p>
+        </section>
+
+        <section id="dataset-24">
+          <h2>24. Access to the data</h2>
+          <p class="iso">ISO 19115: Access constraints (limitations on public access)</p>
+          <p><strong>Purpose:</strong><br>Say whether anyone can get the data.</p>
+          <ul>
+            <li><strong>No limitations</strong> — freely downloadable</li>
+            <li><strong>Registration required</strong> — free, but users must register or log in</li>
+            <li><strong>On request</strong> — available after a request to the organisation</li>
+            <li><strong>Restricted</strong> — not available outside the organisation or its partners</li>
+          </ul>
+        </section>
+
+        <section id="dataset-25">
+          <h2>25. Update frequency</h2>
+          <p class="iso">ISO 19115: Maintenance and update frequency</p>
+          <p><strong>Purpose:</strong><br>Say whether new versions are planned.</p>
+          <p>Choose <em>Not planned</em> for a fixed training dataset, or how often it is updated if it is maintained.</p>
+        </section>
+
+        <section id="dataset-26">
+          <h2>26. Existing metadata record</h2>
+          <p class="iso">ISO 19115: Online resource (metadata)</p>
+          <p><strong>Purpose:</strong><br>Link to the dataset’s authoritative metadata, if it already exists.</p>
+          <p>Many datasets of mapping agencies are already described in a national geoportal or the INSPIRE Geoportal. Link to that record so users can find the full, official metadata.</p>
+        </section>
+
+        <section id="dataset-27">
+          <h2>27. More information</h2>
+          <p class="iso">ISO 19115: Supplemental information</p>
           <p>Provide supplementary material that supports responsible reuse:</p>
           <ul>
             <li>Documentation or a data paper</li>
             <li>Publications</li>
             <li>How to request access</li>
-            <li>Contact information</li>
           </ul>
         </section>
 
@@ -655,7 +795,8 @@
           <h2>Dataset quality checklist</h2>
           <p>A dataset record is considered complete if a technically competent developer can:</p>
           <ul>
-            <li>Understand what the data contains and where and when it was acquired</li>
+            <li>Understand what the data contains and where and when it was acquired (including the bounding box and time period)</li>
+            <li>Understand how it was produced and how reliable its labels are (lineage, data quality)</li>
             <li>Judge whether its resolution, coverage and labels fit their purpose</li>
             <li>Read it with their tools (format, coordinate reference system)</li>
             <li>Understand the licensing conditions</li>

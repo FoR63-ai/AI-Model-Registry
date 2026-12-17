@@ -216,6 +216,18 @@
       text-decoration: none;
     }
 
+    .grid .section-title {
+      grid-column: 1 / -1;
+      margin: 22px 0 0;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+      font-size: 19px;
+    }
+
+    .grid .section-title:first-child {
+      margin-top: 0;
+    }
+
     ul.linked {
       margin: 0;
       padding-left: 18px;
@@ -281,10 +293,10 @@
 </div>
 
 <!-- Bump ?v= whenever js/*.js changes — see index.html for why. -->
-<script src="js/schema.js?v=20261217c"></script>
-<script src="js/config.js?v=20261217c"></script>
-<script src="js/common.js?v=20261217c"></script>
-<script src="js/data-loader.js?v=20261217c"></script>
+<script src="js/schema.js?v=20261217d"></script>
+<script src="js/config.js?v=20261217d"></script>
+<script src="js/common.js?v=20261217d"></script>
+<script src="js/data-loader.js?v=20261217d"></script>
 <script>
   // detail.html?type=model|dataset&id=<id> — "type" defaults to model so
   // older links (detail.html?id=<id>) keep working.
@@ -314,11 +326,16 @@
       show(`<h1>${esc(title)}</h1><p>${esc(message)}</p>`);
     }
 
-    function row(label, valueHtml) {
+    // iso: the ISO 19115 element a dataset field fills, shown on hover.
+    function row(label, valueHtml, iso) {
       return `
-        <div class="label">${esc(label)}</div>
+        <div class="label"${iso ? ` title="ISO 19115: ${esc(iso)}"` : ''}>${esc(label)}</div>
         <div class="value">${valueHtml}</div>
       `;
+    }
+
+    function sectionTitle(text) {
+      return `<h2 class="section-title">${esc(text)}</h2>`;
     }
 
     // Escape text, then turn bare URLs into links.
@@ -344,6 +361,9 @@
           return value && value.length
             ? `<div class="tags">${value.map((t) => `<a class="tag" href="${U.indexUrl(typeKey, { tag: t })}">${esc(t)}</a>`).join('')}</div>`
             : '—';
+        case 'bbox':
+        case 'period':
+          return U.textOrDash(schema.formatValue(f, value));
         case 'datasets':
           return linkedList('dataset', (value || []).map((linkedId) => ({
             id: linkedId,
@@ -364,15 +384,26 @@
       if (record[badgeKey]) hint.push(`${schema.field(typeKey, badgeKey).label}: ${record[badgeKey]}`);
       document.getElementById('metaHint').textContent = hint.join(' • ');
 
-      const rows = type.fields
-        .filter((f) => f.key !== 'id')
-        .map((f) => row(f.label, valueHtml(f, record, related)));
+      // Dataset fields are grouped by ISO 19115 section, as in the form.
+      const rows = [];
+      let group = null;
+      for (const f of type.fields) {
+        if (f.group && f.group !== group) {
+          rows.push(sectionTitle(f.group));
+          group = f.group;
+        }
+        if (f.key === 'id') continue;
+        rows.push(row(f.label, valueHtml(f, record, related), f.iso));
+      }
 
       if (typeKey === 'dataset') {
         const trainedOn = related.models
           .filter((m) => (m.trainingDatasets || []).includes(record.id))
           .map((m) => ({ id: m.id, record: m }));
         rows.splice(rows.length - 1, 0, row('Models trained on this dataset', linkedList('model', trainedOn)));
+        rows.push(row('ISO 19115 metadata',
+          `<a href="data/iso19139/${encodeURIComponent(record.id)}.xml" download="${esc(record.id)}-iso19139.xml">Download XML (ISO 19139)</a>` +
+          ' <span class="muted">— for import into a geoportal or metadata catalogue (e.g. GeoNetwork)</span>'));
       }
 
       show(`
